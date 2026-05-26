@@ -1,0 +1,66 @@
+## asimon：OODA 驱动的自主 Web CTF 解题智能体
+
+本仓库是“网络空间安全综合实践”课程作品仓库。项目目标是在 Cairn 开源基座上二次开发一个面向授权 Web CTF / benchmark / 本地靶场的自主解题智能体系统，实现 OODA 循环推进、受控工具调用、flag 验证、轨迹记录与 writeup 自动生成。
+
+### 1. 当前状态
+
+| 项 | 内容 |
+| --- | --- |
+| 当前分支 | `feature/cairn-innovation-base` |
+| 开源基座 | Cairn |
+| 上游仓库 | <https://github.com/oritera/Cairn.git> |
+| 上游提交 | `4939e8a` |
+| 导入目录 | `asimon-agent/` |
+| 当前阶段 | 二次创新设计与本地敏捷迭代准备 |
+
+### 2. 核心方向
+
+```text
+授权 Web CTF / 本地靶场
+→ OODA 多轮解题
+→ Solve Graph 轨迹记录
+→ 受控工具执行
+→ Flag Validator
+→ Writeup Generator
+```
+
+### 3. 文档入口
+
+| 文档 | 说明 |
+| --- | --- |
+| [docs/00_二次创新方向设计.md](docs/00_二次创新方向设计.md) | Cairn 上值得深入开发的方向与敏捷路线 |
+| [docs/01_设计文档.md](docs/01_设计文档.md) | 需求分析、架构、算法、技术选型与安全设计 |
+| [docs/02_用户手册.md](docs/02_用户手册.md) | 本地部署、使用流程与常见问题 |
+| [docs/03_开发日志.md](docs/03_开发日志.md) | 关键提交、技术决策、风险记录 |
+| [docs/04_AI工具使用报告.md](docs/04_AI工具使用报告.md) | AI 工具使用场景、效果评估与反思 |
+| [docs/05_测试与验证方案.md](docs/05_测试与验证方案.md) | 测试分层、指标、演示验收 |
+| [docs/06_演示视频脚本.md](docs/06_演示视频脚本.md) | 5-10 分钟演示视频脚本 |
+| [OPEN_SOURCE_BASELINE.md](OPEN_SOURCE_BASELINE.md) | 开源基座导入说明 |
+| [AGENTS.md](AGENTS.md) | AI 工具协作与二次开发规范 |
+
+### 4. 快速启动
+
+Mock 模式不需要真实模型 API，用于验证调度链路：
+
+```powershell
+cd "C:\Users\31982\Desktop\代码\网络空间安全综合实践※\asimon\asimon-agent"
+uv run --project cairn cairn serve --host 127.0.0.1 --port 8000
+```
+
+另开终端：
+
+```powershell
+cd "C:\Users\31982\Desktop\代码\网络空间安全综合实践※\asimon\asimon-agent"
+uv run --project cairn cairn dispatch --config dispatch_mock.yaml
+```
+
+访问：
+
+```text
+http://127.0.0.1:8000
+```
+
+### 5. 安全边界
+
+本项目仅用于授权 CTF、课程靶场和本地 benchmark。默认开发策略是本地部署、目标白名单、工具白名单、预算控制和审计日志。禁止将系统用于未授权真实目标。
+
