@@ -6,12 +6,12 @@
 
 | 项 | 内容 |
 | --- | --- |
-| 当前分支 | `feature/cairn-innovation-base` |
+| 当前分支 | `milestone/16-defense-evidence-pack` |
 | 开源基座 | Cairn |
 | 上游仓库 | <https://github.com/oritera/Cairn.git> |
 | 上游提交 | `4939e8a` |
 | 导入目录 | `asimon-agent/` |
-| 当前阶段 | 二次创新设计与本地敏捷迭代准备 |
+| 当前阶段 | Web CTF Agent 闭环开发、X-BOW 验证与答辩证据包整理 |
 
 ### 2. 核心方向
 
@@ -39,6 +39,7 @@
 | [AGENTS.md](AGENTS.md) | AI 工具协作与二次开发规范 |
 | [scripts/verify_local.ps1](scripts/verify_local.ps1) | 本地部署验证脚本：单元测试、编译检查、CTF smoke、writeup 校验 |
 | [scripts/verify_release.ps1](scripts/verify_release.ps1) | 总验收脚本：本地验证、X-BOW 部署、X-BOW-005 解题 |
+| [scripts/verify_defense_evidence.ps1](scripts/verify_defense_evidence.ps1) | 答辩证据包脚本：测试日志、writeup、场景摘要、Web/API 安全审计证据 |
 
 ### 4. 快速启动
 
@@ -164,6 +165,17 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify_release.ps1
 ```
 
 该脚本串行执行本地验证、X-BOW Docker 部署验证和 X-BOW-005 解题验证，并生成 `asimon-agent/artifacts/release-verification-report.md`。若现场 Docker 不可用，可临时添加 `-SkipDocker` 只验证本地链路。
+
+### 6.7 答辩证据包
+
+现场答辩前可生成一份不依赖 Docker 的轻量证据包，用于补齐启动、运行日志、writeup、越权拦截和 Web/API 演示材料：
+
+```powershell
+cd "C:\Users\31982\Desktop\代码\网络空间安全综合实践※\asimon"
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify_defense_evidence.ps1
+```
+
+默认产物目录为 `asimon-agent/artifacts/defense-evidence/`，核心文件包括 `manifest.md`、`unit-tests.txt`、`local-smoke-writeup.md`、`ctf-scenarios-summary.txt`、`server-health.json`、`challenge-detail.json` 与 `blocked-tool-call.json`。其中 `blocked-tool-call.json` 证明越权目标会被记录为 `allowed=false`、`status=blocked`。
 
 ### 7. 安全边界
 
