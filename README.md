@@ -38,6 +38,7 @@
 | [OPEN_SOURCE_BASELINE.md](OPEN_SOURCE_BASELINE.md) | 开源基座导入说明 |
 | [AGENTS.md](AGENTS.md) | AI 工具协作与二次开发规范 |
 | [scripts/verify_local.ps1](scripts/verify_local.ps1) | 本地部署验证脚本：单元测试、编译检查、CTF smoke、writeup 校验 |
+| [scripts/verify_release.ps1](scripts/verify_release.ps1) | 总验收脚本：本地验证、X-BOW 部署、X-BOW-005 解题 |
 
 ### 4. 快速启动
 
@@ -152,6 +153,17 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify_xbow_005_so
 ```
 
 该脚本会启动 X-BOW Docker 靶场和 asimon Server，创建 Challenge，调用统一运行端点 `POST /projects/{project_id}/challenges/{challenge_id}/run` 并传入 `strategy=xbow-005`，断言 flag 与 writeup 均成功生成。Web UI 的 CTF 面板也可在 `Simple` / `X-BOW 005` 策略之间切换。
+
+### 6.6 总体验收验证
+
+答辩或最终演示前推荐使用总验收入口：
+
+```powershell
+cd "C:\Users\31982\Desktop\代码\网络空间安全综合实践※\asimon"
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify_release.ps1
+```
+
+该脚本串行执行本地验证、X-BOW Docker 部署验证和 X-BOW-005 解题验证，并生成 `asimon-agent/artifacts/release-verification-report.md`。若现场 Docker 不可用，可临时添加 `-SkipDocker` 只验证本地链路。
 
 ### 7. 安全边界
 
