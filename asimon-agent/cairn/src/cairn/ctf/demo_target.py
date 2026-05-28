@@ -85,20 +85,45 @@ class DemoTarget(AbstractContextManager["DemoTarget"]):
         class Handler(BaseHTTPRequestHandler):
             def do_GET(self) -> None:
                 path = self.path.split("?", 1)[0]
+                if path == "/cookie-check":
+                    cookie = self.headers.get("cookie", "")
+                    if "asimon_session=ok" in cookie:
+                        self._send(200, "text/plain", "session=ok")
+                    else:
+                        self._send(401, "text/plain", "missing session")
+                    return
                 if path in pages:
                     content_type, body = pages[path]
                     self._send(200, content_type, body)
                     return
                 self._send(404, "text/plain", "not found")
 
+            def do_POST(self) -> None:
+                path = self.path.split("?", 1)[0]
+                if path == "/echo":
+                    length = int(self.headers.get("content-length", "0"))
+                    body = self.rfile.read(length).decode("utf-8", errors="replace")
+                    self._send(200, "text/plain", body, headers={"set-cookie": "asimon_session=ok"})
+                    return
+                self._send(404, "text/plain", "not found")
+
             def log_message(self, format: str, *args: object) -> None:
                 return
 
-            def _send(self, status: int, content_type: str, body: str) -> None:
+            def _send(
+                self,
+                status: int,
+                content_type: str,
+                body: str,
+                *,
+                headers: dict[str, str] | None = None,
+            ) -> None:
                 payload = body.encode("utf-8")
                 self.send_response(status)
                 self.send_header("content-type", f"{content_type}; charset=utf-8")
                 self.send_header("content-length", str(len(payload)))
+                for key, value in (headers or {}).items():
+                    self.send_header(key, value)
                 self.end_headers()
                 self.wfile.write(payload)
 

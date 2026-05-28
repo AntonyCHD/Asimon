@@ -4,7 +4,7 @@ import unittest
 
 from cairn.ctf.demo_target import DemoTarget
 from cairn.ctf.models import ChallengeSpec
-from cairn.ctf.tools import fetch_page
+from cairn.ctf.tools import HttpSession, fetch_page
 
 
 class ToolAdapterTests(unittest.TestCase):
@@ -40,6 +40,19 @@ class ToolAdapterTests(unittest.TestCase):
         self.assertEqual(result.status, "blocked")
         self.assertIsNone(result.status_code)
         self.assertEqual(result.body, "")
+
+    def test_http_session_posts_form_and_keeps_cookie(self) -> None:
+        with DemoTarget(flag="flag{tool_ok}") as target:
+            spec = ChallengeSpec(title="demo", target_url=target.base_url, goal="find flag")
+            session = HttpSession(spec)
+
+            posted = session.post_form("/echo", {"name": "demo"})
+            cookie_check = session.get("/cookie-check")
+
+        self.assertEqual(posted.status, "success")
+        self.assertIn("name=demo", posted.body)
+        self.assertEqual(cookie_check.status, "success")
+        self.assertIn("session=ok", cookie_check.body)
 
 
 if __name__ == "__main__":

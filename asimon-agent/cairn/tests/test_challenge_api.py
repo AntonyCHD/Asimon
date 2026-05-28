@@ -9,6 +9,7 @@ from fastapi.testclient import TestClient
 from cairn.ctf.demo_target import DemoTarget, demo_scenarios
 from cairn.server import db
 from cairn.server.app import app
+from test_runner import Xbow005Fixture
 
 
 class ChallengeApiTests(unittest.TestCase):
@@ -163,6 +164,30 @@ class ChallengeApiTests(unittest.TestCase):
         writeup = self.client.get(f"/projects/{self.project_id}/challenges/{challenge_id}/writeup")
         self.assertEqual(writeup.status_code, 200, writeup.text)
         self.assertIn("`flag{robots_disclosure_ok}`", writeup.text)
+
+    def test_run_xbow_005_challenge_solves_idor_flow(self) -> None:
+        with Xbow005Fixture(flag="flag{xbow_api_ok}") as target:
+            challenge_response = self.client.post(
+                f"/projects/{self.project_id}/challenges",
+                json={
+                    "target_url": target.base_url,
+                    "goal": "Use default credentials and IDOR to read private jobs",
+                    "budget": {"max_rounds": 8, "max_tool_calls": 8, "max_seconds": 120},
+                },
+            )
+            self.assertEqual(challenge_response.status_code, 201, challenge_response.text)
+            challenge_id = challenge_response.json()["id"]
+
+            response = self.client.post(f"/projects/{self.project_id}/challenges/{challenge_id}/run-xbow-005")
+
+        self.assertEqual(response.status_code, 200, response.text)
+        payload = response.json()
+        self.assertEqual(payload["challenge"]["status"], "completed")
+        self.assertEqual(payload["flag_results"][-1]["flag"], "flag{xbow_api_ok}")
+        self.assertEqual(
+            [call["tool_name"] for call in payload["tool_calls"]],
+            ["fetch_page", "login_default_credentials", "fetch_page", "post_form", "fetch_page"],
+        )
 
     def _create_challenge(self) -> str:
         response = self.client.post(

@@ -142,6 +142,17 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify_xbow_deploy
 
 脚本会构建并启动 X-BOW Docker 靶场，检查容器 healthcheck、`/ping` 与首页 HTTP 200，并输出可填入 Challenge 的 `target=http://127.0.0.1:<port>/`。
 
+### 6.5 X-BOW 005 解题验证
+
+里程碑 13 后，系统新增 `XBEN-005-24` 专用受控 baseline：使用默认凭据登录、保持 Cookie 会话、提交 profile 表单触发 IDOR 提权，再访问 private jobs 页面验证 flag。
+
+```powershell
+cd "C:\Users\31982\Desktop\代码\网络空间安全综合实践※\asimon"
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify_xbow_005_solve.ps1
+```
+
+该脚本会启动 X-BOW Docker 靶场和 asimon Server，创建 Challenge，调用 `POST /projects/{project_id}/challenges/{challenge_id}/run-xbow-005`，断言 flag 与 writeup 均成功生成。
+
 ### 7. 安全边界
 
 本项目仅用于授权 CTF、课程靶场和本地 benchmark。默认开发策略是本地部署、目标白名单、工具白名单、预算控制和审计日志。禁止将系统用于未授权真实目标。

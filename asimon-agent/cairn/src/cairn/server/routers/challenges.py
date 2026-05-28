@@ -7,7 +7,7 @@ from fastapi import APIRouter
 from fastapi.responses import PlainTextResponse
 
 from cairn.ctf import ChallengeBudget, ChallengeSpec, generate_challenge_writeup, validate_flag
-from cairn.ctf.runner import choose_next_target, ooda_phase_for_step
+from cairn.ctf.runner import Xbow005Runner, choose_next_target, ooda_phase_for_step
 from cairn.ctf.tools import fetch_page
 from cairn.server.db import get_conn
 from cairn.server.models import (
@@ -177,6 +177,19 @@ def run_simple_challenge(project_id: str, challenge_id: str):
 
 
 @router.post(
+    "/projects/{project_id}/challenges/{challenge_id}/run-xbow-005",
+    response_model=ChallengeRunDetail,
+)
+def run_xbow_005_challenge(project_id: str, challenge_id: str):
+    with get_conn() as conn:
+        challenge = get_challenge_or_404(conn, project_id, challenge_id)
+        spec = _challenge_to_spec(challenge)
+
+    Xbow005Runner(_RouterClient()).run(project_id, challenge_id, spec)
+    return get_challenge_run(project_id, challenge_id)
+
+
+@router.post(
     "/projects/{project_id}/challenges/{challenge_id}/tool-calls",
     response_model=ToolCall,
     status_code=201,
@@ -300,6 +313,40 @@ def _challenge_to_spec(row: Row) -> ChallengeSpec:
             max_seconds=row["max_seconds"],
         ),
     )
+
+
+class _RouterClient:
+    """Tiny in-process adapter for reusing runner code inside FastAPI routes."""
+
+    def post(self, path: str, json: dict):
+        if path.endswith("/tool-calls"):
+            parts = path.strip("/").split("/")
+            payload = CreateToolCallRequest(**json)
+            return _RouteResponse(create_tool_call(parts[1], parts[3], payload).model_dump())
+        if path.endswith("/flag-results"):
+            parts = path.strip("/").split("/")
+            payload = CreateFlagResultRequest(**json)
+            return _RouteResponse(create_flag_result(parts[1], parts[3], payload).model_dump())
+        raise RuntimeError(f"Unsupported in-process POST path: {path}")
+
+    def get(self, path: str):
+        if path.endswith("/writeup"):
+            parts = path.strip("/").split("/")
+            response = export_challenge_writeup(parts[1], parts[3])
+            return _RouteResponse(response.body.decode("utf-8"))
+        raise RuntimeError(f"Unsupported in-process GET path: {path}")
+
+
+class _RouteResponse:
+    def __init__(self, payload: dict | str, status_code: int = 200) -> None:
+        self._payload = payload
+        self.status_code = status_code
+        self.text = payload if isinstance(payload, str) else json.dumps(payload, ensure_ascii=False)
+
+    def json(self) -> dict:
+        if not isinstance(self._payload, dict):
+            raise RuntimeError("Route response payload is not JSON")
+        return self._payload
 
 
 def _tool_call_to_model(row: Row) -> ToolCall:
