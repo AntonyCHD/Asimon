@@ -80,6 +80,8 @@ $env:PYTHONPATH='cairn/src'; python -m cairn.ctf.smoke
 
 该命令会启动本地 demo CTF HTTP 服务，使用受控 `fetch_page` 工具访问 `/` 与 `/flag`，再通过临时 SQLite 数据库创建 Project、Challenge Run、Tool Call、Flag Result，并导出 Markdown writeup。
 
+当前 smoke 流程由 `SimpleOodaRunner` 自动编排，执行最小 OODA 闭环：`observe -> act -> validate -> writeup`。
+
 ### 7. 安全边界
 
 本项目仅用于授权 CTF、课程靶场和本地 benchmark。默认开发策略是本地部署、目标白名单、工具白名单、预算控制和审计日志。禁止将系统用于未授权真实目标。

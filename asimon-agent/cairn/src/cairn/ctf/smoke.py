@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 
 from cairn.ctf.demo_target import DemoTarget
 from cairn.ctf.models import ChallengeBudget, ChallengeSpec
-from cairn.ctf.tools import FetchResult, fetch_page
+from cairn.ctf.runner import SimpleOodaRunner
 from cairn.server import db
 from cairn.server.app import app
 
@@ -62,34 +62,12 @@ def _run(db_path: Path) -> SmokeResult:
             budget=ChallengeBudget(max_rounds=2, max_tool_calls=4, max_seconds=30),
         )
 
-        observed = fetch_page(spec, "/")
-        _post_json(
-            client,
-            f"/projects/{project_id}/challenges/{challenge_id}/tool-calls",
-            _tool_call_payload("observe", observed),
-        )
-        flag_page = fetch_page(spec, "/flag")
-        _post_json(
-            client,
-            f"/projects/{project_id}/challenges/{challenge_id}/tool-calls",
-            _tool_call_payload("act", flag_page),
-        )
-        flag_result = _post_json(
-            client,
-            f"/projects/{project_id}/challenges/{challenge_id}/flag-results",
-            {
-                "content": flag_page.body,
-                "source": "/flag",
-            },
-        )
-        response = client.get(f"/projects/{project_id}/challenges/{challenge_id}/writeup")
-        if response.status_code != 200:
-            raise RuntimeError(f"GET writeup failed: {response.status_code} {response.text}")
+        result = SimpleOodaRunner(client).run(project_id, challenge_id, spec)
         return SmokeResult(
             project_id=project_id,
             challenge_id=challenge_id,
-            flag=flag_result["flag"],
-            writeup=response.text,
+            flag=result.flag or "",
+            writeup=result.writeup,
             target_url=target_url,
         )
 
@@ -99,16 +77,6 @@ def _post_json(client: TestClient, path: str, payload: dict) -> dict:
     if response.status_code >= 400:
         raise RuntimeError(f"POST {path} failed: {response.status_code} {response.text}")
     return response.json()
-
-
-def _tool_call_payload(phase: str, result: FetchResult) -> dict:
-    return {
-        "phase": phase,
-        "tool_name": "fetch_page",
-        "target": result.target,
-        "status": result.status,
-        "summary": result.summary,
-    }
 
 
 def main() -> None:
