@@ -3,8 +3,7 @@ from pathlib import Path
 import click
 import uvicorn
 
-from cairn.dispatcher.logging import configure_logging
-from cairn.dispatcher.scheduler.loop import DispatcherLoop
+from cairn.ctf.smoke import format_smoke_result, run_local_smoke
 from cairn.server import db
 
 
@@ -56,6 +55,9 @@ def serve(host: str, port: int, db_path: str, log_level: str, access_log: bool):
 @click.option("--log-level", default="INFO", show_default=True, help="Log level")
 def dispatch(config_path: Path, once: bool, startup_healthcheck_only: bool, log_level: str):
     """Run the Cairn dispatcher."""
+    from cairn.dispatcher.logging import configure_logging
+    from cairn.dispatcher.scheduler.loop import DispatcherLoop
+
     configure_logging(log_level, bare=startup_healthcheck_only)
     loop = DispatcherLoop(config_path)
     try:
@@ -65,3 +67,33 @@ def dispatch(config_path: Path, once: bool, startup_healthcheck_only: bool, log_
         loop.run(once=once)
     except RuntimeError as exc:
         raise click.ClickException(str(exc)) from exc
+
+
+@main.command("ctf-smoke")
+@click.option(
+    "--db-path",
+    type=click.Path(dir_okay=False, path_type=Path),
+    default=None,
+    help="Optional SQLite database path. Defaults to a temporary database.",
+)
+@click.option(
+    "--writeup-path",
+    type=click.Path(dir_okay=False, path_type=Path),
+    default=None,
+    help="Optional path to write the generated Markdown writeup.",
+)
+def ctf_smoke(db_path: Path | None, writeup_path: Path | None):
+    """Run the local Web CTF smoke validation flow."""
+    try:
+        result = run_local_smoke(db_path)
+    except RuntimeError as exc:
+        raise click.ClickException(str(exc)) from exc
+
+    if writeup_path is not None:
+        writeup_path.parent.mkdir(parents=True, exist_ok=True)
+        writeup_path.write_text(result.writeup, encoding="utf-8")
+    click.echo(format_smoke_result(result))
+
+
+if __name__ == "__main__":
+    main()

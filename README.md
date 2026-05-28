@@ -75,12 +75,24 @@ $env:PYTHONPATH='cairn/src'; python -m unittest discover -s cairn/tests -v
 
 ```powershell
 cd "C:\Users\31982\Desktop\代码\网络空间安全综合实践※\asimon\asimon-agent"
-$env:PYTHONPATH='cairn/src'; python -m cairn.ctf.smoke
+uv run --project cairn cairn ctf-smoke
+```
+
+如果本机暂未安装 `uv`，可使用：
+
+```powershell
+$env:PYTHONPATH='cairn/src'; python -m cairn.cli ctf-smoke
 ```
 
 该命令会启动本地 demo CTF HTTP 服务，使用受控 `fetch_page` 工具访问 `/` 与 `/flag`，再通过临时 SQLite 数据库创建 Project、Challenge Run、Tool Call、Flag Result，并导出 Markdown writeup。
 
 当前 smoke 流程由 `SimpleOodaRunner` 自动编排，执行最小 OODA 闭环：`observe -> act -> validate -> writeup`。
+
+如需保存 writeup：
+
+```powershell
+uv run --project cairn cairn ctf-smoke --writeup-path .\tmp\ctf-smoke-writeup.md
+```
 
 ### 7. 安全边界
 

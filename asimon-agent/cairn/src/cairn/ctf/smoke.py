@@ -81,11 +81,19 @@ def _post_json(client: TestClient, path: str, payload: dict) -> dict:
 
 def main() -> None:
     result = run_local_smoke()
-    print(f"project={result.project_id}")
-    print(f"challenge={result.challenge_id}")
-    print(f"target={result.target_url}")
-    print(f"flag={result.flag}")
-    print(result.writeup)
+    print(format_smoke_result(result))
+
+
+def format_smoke_result(result: SmokeResult) -> str:
+    return "\n".join(
+        [
+            f"project={result.project_id}",
+            f"challenge={result.challenge_id}",
+            f"target={result.target_url}",
+            f"flag={result.flag}",
+            result.writeup.rstrip(),
+        ],
+    )
 
 
 if __name__ == "__main__":
