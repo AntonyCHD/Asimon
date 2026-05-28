@@ -69,6 +69,17 @@ cd "C:\Users\31982\Desktop\代码\网络空间安全综合实践※\asimon\asimo
 $env:PYTHONPATH='cairn/src'; python -m unittest discover -s cairn/tests -v
 ```
 
-### 6. 安全边界
+### 6. 本地 Smoke 验证
+
+不依赖真实 LLM、不访问外网的端到端 smoke harness：
+
+```powershell
+cd "C:\Users\31982\Desktop\代码\网络空间安全综合实践※\asimon\asimon-agent"
+$env:PYTHONPATH='cairn/src'; python -m cairn.ctf.smoke
+```
+
+该命令会使用临时 SQLite 数据库创建 Project、Challenge Run、Tool Call、Flag Result，并导出 Markdown writeup。
+
+### 7. 安全边界
 
 本项目仅用于授权 CTF、课程靶场和本地 benchmark。默认开发策略是本地部署、目标白名单、工具白名单、预算控制和审计日志。禁止将系统用于未授权真实目标。
