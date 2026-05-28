@@ -850,7 +850,11 @@
                   <div class="text-[11px] text-slate-400" x-text="selectedChallengeDetail.challenge.goal"></div>
                 </div>
                 <div class="flex items-center gap-1.5">
-                  <button type="button" @click="runSimpleChallenge(selectedChallengeDetail.challenge.id)" :disabled="challengeLoading" class="h-7 px-2.5 rounded-lg border border-teal-200 text-xs text-teal-700 hover:bg-teal-50 disabled:opacity-40 transition">Run</button>
+                  <select x-model="ctfRunStrategy" class="h-7 rounded-lg border border-slate-200 bg-white px-2 text-xs text-slate-600 focus:outline-none focus:ring-2 focus:ring-brand-100">
+                    <option value="simple">Simple</option>
+                    <option value="xbow-005">X-BOW 005</option>
+                  </select>
+                  <button type="button" @click="runChallenge(selectedChallengeDetail.challenge.id)" :disabled="challengeLoading" class="h-7 px-2.5 rounded-lg border border-teal-200 text-xs text-teal-700 hover:bg-teal-50 disabled:opacity-40 transition">Run</button>
                   <button type="button" @click="loadChallengeWriteup(selectedChallengeDetail.challenge.id)" class="h-7 px-2.5 rounded-lg border border-slate-200 text-xs text-slate-500 hover:bg-slate-50 transition">Writeup</button>
                 </div>
               </div>
@@ -1203,6 +1207,7 @@ function cairnApp() {
     selectedChallengeDetail: null,
     challengeWriteup: '',
     challengeLoading: false,
+    ctfRunStrategy: 'simple',
     polling: true,
     pollTimer: null,
     cy: null,
@@ -1790,14 +1795,16 @@ function cairnApp() {
       }
     },
 
-    async runSimpleChallenge(challengeId = this.selectedChallengeId) {
+    async runChallenge(challengeId = this.selectedChallengeId) {
       if (!this.selectedProjectId || !challengeId || this.challengeLoading) return;
       this.challengeLoading = true;
       try {
-        this.selectedChallengeDetail = await this.api('POST', `/projects/${this.selectedProjectId}/challenges/${challengeId}/run-simple`);
+        this.selectedChallengeDetail = await this.api('POST', `/projects/${this.selectedProjectId}/challenges/${challengeId}/run`, {
+          strategy: this.ctfRunStrategy,
+        });
         await this.loadChallenges(this.selectedProjectId, { silent: true });
         await this.loadChallengeWriteup(challengeId);
-        this.showToast(`Ran ${challengeId}`);
+        this.showToast(`Ran ${challengeId} with ${this.ctfRunStrategy}`);
       } catch (e) {
         this.showToast(e.message, 'error');
       } finally {

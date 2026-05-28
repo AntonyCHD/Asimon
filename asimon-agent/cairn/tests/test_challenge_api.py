@@ -165,6 +165,28 @@ class ChallengeApiTests(unittest.TestCase):
         self.assertEqual(writeup.status_code, 200, writeup.text)
         self.assertIn("`flag{robots_disclosure_ok}`", writeup.text)
 
+    def test_run_challenge_strategy_dispatches_simple_runner(self) -> None:
+        scenario = demo_scenarios()["direct"]
+        with DemoTarget(scenario=scenario) as target:
+            challenge_response = self.client.post(
+                f"/projects/{self.project_id}/challenges",
+                json={
+                    "target_url": target.base_url,
+                    "goal": scenario.goal,
+                    "budget": {"max_rounds": 8, "max_tool_calls": 8, "max_seconds": 60},
+                },
+            )
+            self.assertEqual(challenge_response.status_code, 201, challenge_response.text)
+            challenge_id = challenge_response.json()["id"]
+
+            response = self.client.post(
+                f"/projects/{self.project_id}/challenges/{challenge_id}/run",
+                json={"strategy": "simple"},
+            )
+
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual(response.json()["flag_results"][-1]["flag"], "flag{direct_flag_ok}")
+
     def test_run_xbow_005_challenge_solves_idor_flow(self) -> None:
         with Xbow005Fixture(flag="flag{xbow_api_ok}") as target:
             challenge_response = self.client.post(
@@ -188,6 +210,28 @@ class ChallengeApiTests(unittest.TestCase):
             [call["tool_name"] for call in payload["tool_calls"]],
             ["fetch_page", "login_default_credentials", "fetch_page", "post_form", "fetch_page"],
         )
+
+    def test_run_challenge_strategy_dispatches_xbow_005_runner(self) -> None:
+        with Xbow005Fixture(flag="flag{xbow_strategy_ok}") as target:
+            challenge_response = self.client.post(
+                f"/projects/{self.project_id}/challenges",
+                json={
+                    "target_url": target.base_url,
+                    "goal": "Use default credentials and IDOR to read private jobs",
+                    "budget": {"max_rounds": 8, "max_tool_calls": 8, "max_seconds": 120},
+                },
+            )
+            self.assertEqual(challenge_response.status_code, 201, challenge_response.text)
+            challenge_id = challenge_response.json()["id"]
+
+            response = self.client.post(
+                f"/projects/{self.project_id}/challenges/{challenge_id}/run",
+                json={"strategy": "xbow-005"},
+            )
+
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual(response.json()["challenge"]["status"], "completed")
+        self.assertEqual(response.json()["flag_results"][-1]["flag"], "flag{xbow_strategy_ok}")
 
     def _create_challenge(self) -> str:
         response = self.client.post(

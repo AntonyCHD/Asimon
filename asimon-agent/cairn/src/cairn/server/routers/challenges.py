@@ -18,6 +18,7 @@ from cairn.server.models import (
     CreateFlagResultRequest,
     CreateToolCallRequest,
     FlagResult,
+    RunChallengeRequest,
     ToolCall,
 )
 from cairn.server.services import (
@@ -174,6 +175,19 @@ def run_simple_challenge(project_id: str, challenge_id: str):
         next_target = decided
 
     return get_challenge_run(project_id, challenge_id)
+
+
+@router.post(
+    "/projects/{project_id}/challenges/{challenge_id}/run",
+    response_model=ChallengeRunDetail,
+)
+def run_challenge(project_id: str, challenge_id: str, body: RunChallengeRequest | None = None):
+    request = body or RunChallengeRequest()
+    if request.strategy == "simple":
+        return run_simple_challenge(project_id, challenge_id)
+    if request.strategy == "xbow-005":
+        return run_xbow_005_challenge(project_id, challenge_id)
+    raise ValueError(f"Unsupported challenge run strategy: {request.strategy}")
 
 
 @router.post(

@@ -127,7 +127,8 @@ try {
     $challengeId = $challenge.id
 
     Write-Host "[6/7] Running XBEN-005 solver..."
-    $detail = Invoke-RestMethod -Uri "http://127.0.0.1:$ServerPort/projects/$projectId/challenges/$challengeId/run-xbow-005" -Method Post
+    $runBody = @{ strategy = "xbow-005" } | ConvertTo-Json -Depth 5
+    $detail = Invoke-RestMethod -Uri "http://127.0.0.1:$ServerPort/projects/$projectId/challenges/$challengeId/run" -Method Post -ContentType "application/json" -Body $runBody
     $accepted = @($detail.flag_results | Where-Object { $_.accepted -eq $true })
     if ($accepted.Count -lt 1) {
         throw "No accepted flag result was recorded."

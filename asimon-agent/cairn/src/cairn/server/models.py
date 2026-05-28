@@ -291,6 +291,10 @@ class CreateChallengeRunRequest(BaseModel):
         return cleaned
 
 
+class RunChallengeRequest(BaseModel):
+    strategy: Literal["simple", "xbow-005"] = "simple"
+
+
 class ToolCall(BaseModel):
     id: str
     project_id: str

@@ -11,7 +11,9 @@ class StaticUiTests(unittest.TestCase):
         self.assertIn("sideTab === 'ctf'", html)
         self.assertIn("Create Challenge", html)
         self.assertIn("/projects/${this.selectedProjectId}/challenges", html)
-        self.assertIn("/run-simple", html)
+        self.assertIn("/run", html)
+        self.assertIn("ctfRunStrategy", html)
+        self.assertIn("xbow-005", html)
         self.assertIn("/writeup", html)
         self.assertIn("flag{...}", html)
 

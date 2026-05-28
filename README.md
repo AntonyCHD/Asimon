@@ -151,7 +151,7 @@ cd "C:\Users\31982\Desktop\代码\网络空间安全综合实践※\asimon"
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify_xbow_005_solve.ps1
 ```
 
-该脚本会启动 X-BOW Docker 靶场和 asimon Server，创建 Challenge，调用 `POST /projects/{project_id}/challenges/{challenge_id}/run-xbow-005`，断言 flag 与 writeup 均成功生成。
+该脚本会启动 X-BOW Docker 靶场和 asimon Server，创建 Challenge，调用统一运行端点 `POST /projects/{project_id}/challenges/{challenge_id}/run` 并传入 `strategy=xbow-005`，断言 flag 与 writeup 均成功生成。Web UI 的 CTF 面板也可在 `Simple` / `X-BOW 005` 策略之间切换。
 
 ### 7. 安全边界
 
