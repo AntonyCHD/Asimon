@@ -8,6 +8,7 @@ from cairn.ctf.models import (
     SolvePathScoreInput,
 )
 from cairn.ctf.scoring import score_path
+from cairn.ctf.tools import FetchResult, fetch_page
 from cairn.ctf.writeup import generate_challenge_writeup
 
 __all__ = [
@@ -16,9 +17,11 @@ __all__ = [
     "DEFAULT_FLAG_PATTERN",
     "Evidence",
     "FlagValidationResult",
+    "FetchResult",
     "OodaPhase",
     "SolvePathScoreInput",
     "score_path",
+    "fetch_page",
     "generate_challenge_writeup",
     "validate_flag",
 ]

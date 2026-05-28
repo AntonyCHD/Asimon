@@ -78,7 +78,7 @@ cd "C:\Users\31982\Desktop\代码\网络空间安全综合实践※\asimon\asimo
 $env:PYTHONPATH='cairn/src'; python -m cairn.ctf.smoke
 ```
 
-该命令会使用临时 SQLite 数据库创建 Project、Challenge Run、Tool Call、Flag Result，并导出 Markdown writeup。
+该命令会启动本地 demo CTF HTTP 服务，使用受控 `fetch_page` 工具访问 `/` 与 `/flag`，再通过临时 SQLite 数据库创建 Project、Challenge Run、Tool Call、Flag Result，并导出 Markdown writeup。
 
 ### 7. 安全边界
 

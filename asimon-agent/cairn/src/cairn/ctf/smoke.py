@@ -6,6 +6,9 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
+from cairn.ctf.demo_target import DemoTarget
+from cairn.ctf.models import ChallengeBudget, ChallengeSpec
+from cairn.ctf.tools import FetchResult, fetch_page
 from cairn.server import db
 from cairn.server.app import app
 
@@ -16,6 +19,7 @@ class SmokeResult:
     challenge_id: str
     flag: str
     writeup: str
+    target_url: str
 
 
 def run_local_smoke(db_path: Path | None = None) -> SmokeResult:
@@ -29,13 +33,14 @@ def run_local_smoke(db_path: Path | None = None) -> SmokeResult:
 
 def _run(db_path: Path) -> SmokeResult:
     db.configure(db_path, force=True)
-    with TestClient(app) as client:
+    with DemoTarget() as target, TestClient(app) as client:
+        target_url = target.base_url
         project = _post_json(
             client,
             "/projects",
             {
                 "title": "local smoke ctf",
-                "origin": "Target is http://127.0.0.1:18080",
+                "origin": f"Target is {target_url}",
                 "goal": "Find flag{...} and export a reproducible writeup",
             },
         )
@@ -44,40 +49,36 @@ def _run(db_path: Path) -> SmokeResult:
             client,
             f"/projects/{project_id}/challenges",
             {
-                "target_url": "http://127.0.0.1:18080/",
+                "target_url": target_url,
                 "goal": "Find the demo flag from the local smoke challenge",
                 "budget": {"max_rounds": 2, "max_tool_calls": 4, "max_seconds": 30},
             },
         )
         challenge_id = challenge["id"]
-
-        _post_json(
-            client,
-            f"/projects/{project_id}/challenges/{challenge_id}/tool-calls",
-            {
-                "phase": "observe",
-                "tool_name": "fetch_page",
-                "target": "/",
-                "status": "success",
-                "summary": "Observed a local demo page that links to /flag",
-            },
+        spec = ChallengeSpec(
+            title="local smoke ctf",
+            target_url=target_url,
+            goal="Find the demo flag from the local smoke challenge",
+            budget=ChallengeBudget(max_rounds=2, max_tool_calls=4, max_seconds=30),
         )
+
+        observed = fetch_page(spec, "/")
         _post_json(
             client,
             f"/projects/{project_id}/challenges/{challenge_id}/tool-calls",
-            {
-                "phase": "act",
-                "tool_name": "fetch_page",
-                "target": "/flag",
-                "status": "success",
-                "summary": "Fetched local flag endpoint and found the token",
-            },
+            _tool_call_payload("observe", observed),
+        )
+        flag_page = fetch_page(spec, "/flag")
+        _post_json(
+            client,
+            f"/projects/{project_id}/challenges/{challenge_id}/tool-calls",
+            _tool_call_payload("act", flag_page),
         )
         flag_result = _post_json(
             client,
             f"/projects/{project_id}/challenges/{challenge_id}/flag-results",
             {
-                "content": "local smoke response: flag{local_smoke_ok}",
+                "content": flag_page.body,
                 "source": "/flag",
             },
         )
@@ -89,6 +90,7 @@ def _run(db_path: Path) -> SmokeResult:
             challenge_id=challenge_id,
             flag=flag_result["flag"],
             writeup=response.text,
+            target_url=target_url,
         )
 
 
@@ -99,10 +101,21 @@ def _post_json(client: TestClient, path: str, payload: dict) -> dict:
     return response.json()
 
 
+def _tool_call_payload(phase: str, result: FetchResult) -> dict:
+    return {
+        "phase": phase,
+        "tool_name": "fetch_page",
+        "target": result.target,
+        "status": result.status,
+        "summary": result.summary,
+    }
+
+
 def main() -> None:
     result = run_local_smoke()
     print(f"project={result.project_id}")
     print(f"challenge={result.challenge_id}")
+    print(f"target={result.target_url}")
     print(f"flag={result.flag}")
     print(result.writeup)
 

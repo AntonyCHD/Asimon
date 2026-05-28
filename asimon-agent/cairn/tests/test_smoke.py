@@ -14,6 +14,7 @@ class LocalSmokeHarnessTests(unittest.TestCase):
 
         self.assertEqual(result.project_id, "proj_001")
         self.assertEqual(result.challenge_id, "cr001")
+        self.assertRegex(result.target_url, r"^http://127\.0\.0\.1:\d+/$")
         self.assertEqual(result.flag, "flag{local_smoke_ok}")
         self.assertIn("## cr001 解题 Writeup", result.writeup)
         self.assertIn("使用 `fetch_page` 访问 `/flag`", result.writeup)
