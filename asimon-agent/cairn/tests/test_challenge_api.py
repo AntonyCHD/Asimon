@@ -111,6 +111,31 @@ class ChallengeApiTests(unittest.TestCase):
         self.assertIsNotNone(payload["challenge"]["completed_at"])
         self.assertEqual(len(payload["flag_results"]), 2)
 
+    def test_writeup_export_returns_markdown(self) -> None:
+        challenge_id = self._create_challenge()
+        self.client.post(
+            f"/projects/{self.project_id}/challenges/{challenge_id}/tool-calls",
+            json={
+                "phase": "act",
+                "tool_name": "fetch_page",
+                "target": "/flag",
+                "status": "success",
+                "summary": "Fetched local flag page",
+            },
+        )
+        self.client.post(
+            f"/projects/{self.project_id}/challenges/{challenge_id}/flag-results",
+            json={"content": "flag{export_ok}", "source": "/flag"},
+        )
+
+        response = self.client.get(f"/projects/{self.project_id}/challenges/{challenge_id}/writeup")
+
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertIn("text/markdown", response.headers["content-type"])
+        self.assertIn("## cr001 解题 Writeup", response.text)
+        self.assertIn("`flag{export_ok}`", response.text)
+        self.assertIn("使用 `fetch_page` 访问 `/flag`", response.text)
+
     def _create_challenge(self) -> str:
         response = self.client.post(
             f"/projects/{self.project_id}/challenges",

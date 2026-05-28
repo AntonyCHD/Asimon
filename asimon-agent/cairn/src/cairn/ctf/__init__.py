@@ -8,6 +8,7 @@ from cairn.ctf.models import (
     SolvePathScoreInput,
 )
 from cairn.ctf.scoring import score_path
+from cairn.ctf.writeup import generate_challenge_writeup
 
 __all__ = [
     "ChallengeBudget",
@@ -18,5 +19,6 @@ __all__ = [
     "OodaPhase",
     "SolvePathScoreInput",
     "score_path",
+    "generate_challenge_writeup",
     "validate_flag",
 ]

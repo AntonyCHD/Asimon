@@ -4,8 +4,9 @@ import json
 from sqlite3 import Row
 
 from fastapi import APIRouter
+from fastapi.responses import PlainTextResponse
 
-from cairn.ctf import ChallengeBudget, ChallengeSpec, validate_flag
+from cairn.ctf import ChallengeBudget, ChallengeSpec, generate_challenge_writeup, validate_flag
 from cairn.server.db import get_conn
 from cairn.server.models import (
     ChallengeBudgetModel,
@@ -115,6 +116,22 @@ def get_challenge_run(project_id: str, challenge_id: str):
             tool_calls=[_tool_call_to_model(row) for row in tool_calls],
             flag_results=[_flag_result_to_model(row) for row in flag_results],
         )
+
+
+@router.get(
+    "/projects/{project_id}/challenges/{challenge_id}/writeup",
+    response_class=PlainTextResponse,
+)
+def export_challenge_writeup(project_id: str, challenge_id: str):
+    detail = get_challenge_run(project_id, challenge_id)
+    return PlainTextResponse(
+        generate_challenge_writeup(
+            detail.challenge.model_dump(),
+            [item.model_dump() for item in detail.tool_calls],
+            [item.model_dump() for item in detail.flag_results],
+        ),
+        media_type="text/markdown; charset=utf-8",
+    )
 
 
 @router.post(
