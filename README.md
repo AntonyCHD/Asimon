@@ -37,6 +37,7 @@
 | [docs/06_演示视频脚本.md](docs/06_演示视频脚本.md) | 5-10 分钟演示视频脚本 |
 | [OPEN_SOURCE_BASELINE.md](OPEN_SOURCE_BASELINE.md) | 开源基座导入说明 |
 | [AGENTS.md](AGENTS.md) | AI 工具协作与二次开发规范 |
+| [scripts/verify_local.ps1](scripts/verify_local.ps1) | 本地部署验证脚本：单元测试、编译检查、CTF smoke、writeup 校验 |
 
 ### 4. 快速启动
 
@@ -93,6 +94,17 @@ $env:PYTHONPATH='cairn/src'; python -m cairn.cli ctf-smoke
 ```powershell
 uv run --project cairn cairn ctf-smoke --writeup-path .\tmp\ctf-smoke-writeup.md
 ```
+
+### 6.1 一键本地部署验证
+
+推荐在每个可演示里程碑后执行：
+
+```powershell
+cd "C:\Users\31982\Desktop\代码\网络空间安全综合实践※\asimon"
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify_local.ps1
+```
+
+验证内容包括：`unittest`、`compileall`、`cairn ctf-smoke --writeup-path`，并检查导出的 writeup 是否包含 `flag{local_smoke_ok}` 与 `## cr001 解题 Writeup`。
 
 ### 7. 安全边界
 
