@@ -849,7 +849,10 @@
                   <div class="text-sm font-semibold text-slate-700" x-text="selectedChallengeDetail.challenge.id"></div>
                   <div class="text-[11px] text-slate-400" x-text="selectedChallengeDetail.challenge.goal"></div>
                 </div>
-                <button type="button" @click="loadChallengeWriteup(selectedChallengeDetail.challenge.id)" class="h-7 px-2.5 rounded-lg border border-slate-200 text-xs text-slate-500 hover:bg-slate-50 transition">Writeup</button>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" @click="runSimpleChallenge(selectedChallengeDetail.challenge.id)" :disabled="challengeLoading" class="h-7 px-2.5 rounded-lg border border-teal-200 text-xs text-teal-700 hover:bg-teal-50 disabled:opacity-40 transition">Run</button>
+                  <button type="button" @click="loadChallengeWriteup(selectedChallengeDetail.challenge.id)" class="h-7 px-2.5 rounded-lg border border-slate-200 text-xs text-slate-500 hover:bg-slate-50 transition">Writeup</button>
+                </div>
               </div>
             </div>
             <div class="p-4 space-y-4">
@@ -1784,6 +1787,21 @@ function cairnApp() {
         this.challengeWriteup = await this.fetchText(`/projects/${this.selectedProjectId}/challenges/${challengeId}/writeup`);
       } catch (e) {
         this.showToast(e.message, 'error');
+      }
+    },
+
+    async runSimpleChallenge(challengeId = this.selectedChallengeId) {
+      if (!this.selectedProjectId || !challengeId || this.challengeLoading) return;
+      this.challengeLoading = true;
+      try {
+        this.selectedChallengeDetail = await this.api('POST', `/projects/${this.selectedProjectId}/challenges/${challengeId}/run-simple`);
+        await this.loadChallenges(this.selectedProjectId, { silent: true });
+        await this.loadChallengeWriteup(challengeId);
+        this.showToast(`Ran ${challengeId}`);
+      } catch (e) {
+        this.showToast(e.message, 'error');
+      } finally {
+        this.challengeLoading = false;
       }
     },
 

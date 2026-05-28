@@ -7,6 +7,8 @@ from fastapi import APIRouter
 from fastapi.responses import PlainTextResponse
 
 from cairn.ctf import ChallengeBudget, ChallengeSpec, generate_challenge_writeup, validate_flag
+from cairn.ctf.runner import choose_next_target, ooda_phase_for_step
+from cairn.ctf.tools import fetch_page
 from cairn.server.db import get_conn
 from cairn.server.models import (
     ChallengeBudgetModel,
@@ -132,6 +134,46 @@ def export_challenge_writeup(project_id: str, challenge_id: str):
         ),
         media_type="text/markdown; charset=utf-8",
     )
+
+
+@router.post(
+    "/projects/{project_id}/challenges/{challenge_id}/run-simple",
+    response_model=ChallengeRunDetail,
+)
+def run_simple_challenge(project_id: str, challenge_id: str):
+    with get_conn() as conn:
+        challenge = get_challenge_or_404(conn, project_id, challenge_id)
+        spec = _challenge_to_spec(challenge)
+
+    visited: list[str] = []
+    next_target = "/"
+    for step in range(spec.budget.max_tool_calls):
+        result = fetch_page(spec, next_target)
+        visited.append(result.target)
+        create_tool_call(
+            project_id,
+            challenge_id,
+            CreateToolCallRequest(
+                phase=ooda_phase_for_step(step, result.target),
+                tool_name="fetch_page",
+                target=result.target,
+                status=result.status,
+                summary=result.summary,
+            ),
+        )
+        flag_result = create_flag_result(
+            project_id,
+            challenge_id,
+            CreateFlagResultRequest(content=result.body, source=result.target),
+        )
+        if flag_result.accepted:
+            break
+        decided = choose_next_target(result, tuple(visited))
+        if decided is None:
+            break
+        next_target = decided
+
+    return get_challenge_run(project_id, challenge_id)
 
 
 @router.post(

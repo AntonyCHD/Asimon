@@ -6,6 +6,7 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
+from cairn.ctf.demo_target import DemoTarget, demo_scenarios
 from cairn.server import db
 from cairn.server.app import app
 
@@ -135,6 +136,33 @@ class ChallengeApiTests(unittest.TestCase):
         self.assertIn("## cr001 解题 Writeup", response.text)
         self.assertIn("`flag{export_ok}`", response.text)
         self.assertIn("使用 `fetch_page` 访问 `/flag`", response.text)
+
+    def test_run_simple_challenge_solves_demo_target(self) -> None:
+        scenario = demo_scenarios()["robots"]
+        with DemoTarget(scenario=scenario) as target:
+            challenge_response = self.client.post(
+                f"/projects/{self.project_id}/challenges",
+                json={
+                    "target_url": target.base_url,
+                    "goal": scenario.goal,
+                    "budget": {"max_rounds": 8, "max_tool_calls": 8, "max_seconds": 60},
+                },
+            )
+            self.assertEqual(challenge_response.status_code, 201, challenge_response.text)
+            challenge_id = challenge_response.json()["id"]
+
+            response = self.client.post(f"/projects/{self.project_id}/challenges/{challenge_id}/run-simple")
+
+        self.assertEqual(response.status_code, 200, response.text)
+        payload = response.json()
+        self.assertEqual(payload["challenge"]["status"], "completed")
+        self.assertEqual([call["target"] for call in payload["tool_calls"]], ["/", "/robots.txt", "/admin/flag"])
+        self.assertEqual([call["phase"] for call in payload["tool_calls"]], ["observe", "orient", "act"])
+        self.assertEqual(payload["flag_results"][-1]["flag"], "flag{robots_disclosure_ok}")
+
+        writeup = self.client.get(f"/projects/{self.project_id}/challenges/{challenge_id}/writeup")
+        self.assertEqual(writeup.status_code, 200, writeup.text)
+        self.assertIn("`flag{robots_disclosure_ok}`", writeup.text)
 
     def _create_challenge(self) -> str:
         response = self.client.post(

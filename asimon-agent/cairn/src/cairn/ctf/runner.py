@@ -9,6 +9,53 @@ from cairn.ctf.models import ChallengeSpec
 from cairn.ctf.tools import FetchResult, fetch_page
 
 
+def ooda_phase_for_step(step: int, target: str) -> str:
+    if step == 0:
+        return "observe"
+    if target in {"/robots.txt", "/source.txt"}:
+        return "orient"
+    return "act"
+
+
+def choose_next_target(observed: FetchResult, visited: tuple[str, ...]) -> str | None:
+    candidates = [
+        *_extract_href_targets(observed.body),
+        *_extract_robots_targets(observed.body),
+        *_extract_source_hint_targets(observed.body),
+    ]
+    if "robots.txt" in observed.body and "/robots.txt" not in candidates:
+        candidates.append("/robots.txt")
+    if not candidates and "/flag" not in visited:
+        candidates.append("/flag")
+
+    for candidate in candidates:
+        if candidate not in visited:
+            return candidate
+    return None
+
+
+def _extract_href_targets(body: str) -> list[str]:
+    return [
+        target
+        for target in re.findall(r"""href=["']([^"']+)["']""", body, flags=re.IGNORECASE)
+        if target.startswith("/")
+    ]
+
+
+def _extract_robots_targets(body: str) -> list[str]:
+    return [
+        target
+        for target in re.findall(r"^\s*Disallow:\s*(/\S+)", body, flags=re.IGNORECASE | re.MULTILINE)
+    ]
+
+
+def _extract_source_hint_targets(body: str) -> list[str]:
+    return [
+        target
+        for target in re.findall(r"^\s*FLAG_PATH\s*=\s*(/\S+)", body, flags=re.IGNORECASE | re.MULTILINE)
+    ]
+
+
 @dataclass(frozen=True)
 class OodaRunResult:
     project_id: str
@@ -39,7 +86,7 @@ class SimpleOodaRunner:
             if observed is None:
                 observed = result
 
-            phase = self._phase_for_step(step, result.target)
+            phase = ooda_phase_for_step(step, result.target)
             self._record_tool_call(project_id, challenge_id, phase, result)
 
             flag_result = self._post_json(
@@ -51,7 +98,7 @@ class SimpleOodaRunner:
                 flag = flag_result.get("flag")
                 break
 
-            decided = self._decide_next_target(result, tuple(visited))
+            decided = choose_next_target(result, tuple(visited))
             if decided is None:
                 break
             next_target = decided
@@ -74,46 +121,19 @@ class SimpleOodaRunner:
         )
 
     def _phase_for_step(self, step: int, target: str) -> str:
-        if step == 0:
-            return "observe"
-        if target in {"/robots.txt", "/source.txt"}:
-            return "orient"
-        return "act"
+        return ooda_phase_for_step(step, target)
 
     def _decide_next_target(self, observed: FetchResult, visited: tuple[str, ...]) -> str | None:
-        candidates = [
-            *self._extract_href_targets(observed.body),
-            *self._extract_robots_targets(observed.body),
-            *self._extract_source_hint_targets(observed.body),
-        ]
-        if "robots.txt" in observed.body and "/robots.txt" not in candidates:
-            candidates.append("/robots.txt")
-        if not candidates and "/flag" not in visited:
-            candidates.append("/flag")
-
-        for candidate in candidates:
-            if candidate not in visited:
-                return candidate
-        return None
+        return choose_next_target(observed, visited)
 
     def _extract_href_targets(self, body: str) -> list[str]:
-        return [
-            target
-            for target in re.findall(r"""href=["']([^"']+)["']""", body, flags=re.IGNORECASE)
-            if target.startswith("/")
-        ]
+        return _extract_href_targets(body)
 
     def _extract_robots_targets(self, body: str) -> list[str]:
-        return [
-            target
-            for target in re.findall(r"^\s*Disallow:\s*(/\S+)", body, flags=re.IGNORECASE | re.MULTILINE)
-        ]
+        return _extract_robots_targets(body)
 
     def _extract_source_hint_targets(self, body: str) -> list[str]:
-        return [
-            target
-            for target in re.findall(r"^\s*FLAG_PATH\s*=\s*(/\S+)", body, flags=re.IGNORECASE | re.MULTILINE)
-        ]
+        return _extract_source_hint_targets(body)
 
     def _record_tool_call(self, project_id: str, challenge_id: str, phase: str, result: FetchResult) -> None:
         self._post_json(
