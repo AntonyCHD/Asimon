@@ -263,6 +263,14 @@
         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M6 6h12v12H6z"/></svg>
         <span x-text="isStoppingAllProjects ? 'Stopping...' : 'Stop Active'"></span>
       </button>
+      <button type="button"
+        @click="seedDemoWorkspace()"
+        :disabled="isSeedingDemo"
+        class="h-7 px-2.5 rounded-lg border border-teal-200 text-xs text-teal-700 hover:bg-teal-50 transition inline-flex items-center gap-1.5 shrink-0 disabled:cursor-not-allowed disabled:opacity-40"
+        title="Create a defense demo project with a ready CTF challenge">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M4 19.5V4.5A2.5 2.5 0 0 1 6.5 2H20v18H6.5A2.5 2.5 0 0 1 4 17.5"/><path d="M8 7h7"/><path d="M8 11h8"/><path d="M8 15h5"/></svg>
+        <span x-text="isSeedingDemo ? 'Seeding...' : 'Demo Seed'"></span>
+      </button>
     </div>
     <div class="flex items-center gap-1.5">
       <button @click="showNewProject = true" class="h-7 px-2.5 rounded-lg border border-brand-200 text-xs text-brand-600 hover:bg-brand-50 transition inline-flex items-center gap-1.5">
@@ -282,10 +290,29 @@
 
   <div x-ref="projectListScroll" @scroll.passive="rememberProjectListScroll()" class="flex-1 overflow-y-auto p-4">
     <template x-if="projects.length === 0">
-      <div class="flex flex-col items-center justify-center h-full text-slate-400">
-        <img src="/static/favicon.svg" alt="" class="w-20 h-20 mb-5 opacity-30">
-        <p class="text-lg font-medium text-slate-500">No projects yet</p>
-        <p class="text-sm mt-1">Create a project to start exploring</p>
+      <div class="flex h-full items-center justify-center p-6 text-slate-400">
+        <div class="w-full max-w-xl rounded-2xl border border-slate-200 bg-white p-6 text-left shadow-sm">
+          <div class="flex items-start gap-4">
+            <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-slate-50">
+              <img src="/static/favicon.svg" alt="" class="h-7 w-7 opacity-60">
+            </div>
+            <div class="min-w-0 flex-1">
+              <p class="text-base font-semibold text-slate-700">No projects yet</p>
+              <p class="mt-1 text-sm leading-6 text-slate-500">Seed a defense demo to show the CTF panel, authorized target metadata, runner strategy, tool audit, flag result and writeup path without hand-filling forms.</p>
+              <div class="mt-4 flex flex-wrap gap-2">
+                <button type="button" @click="seedDemoWorkspace()" :disabled="isSeedingDemo" class="h-9 rounded-xl bg-slate-800 px-3 text-sm font-medium text-white transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40">
+                  <span x-text="isSeedingDemo ? 'Creating demo...' : 'Create Demo Workspace'"></span>
+                </button>
+                <button type="button" @click="showNewProject = true" class="h-9 rounded-xl border border-slate-200 px-3 text-sm font-medium text-slate-600 transition hover:bg-slate-50">Manual Project</button>
+              </div>
+            </div>
+          </div>
+          <div class="mt-5 grid grid-cols-3 gap-2 text-center">
+            <div class="rounded-xl border border-slate-200 bg-slate-50 p-2"><div class="text-[10px] font-semibold uppercase tracking-wide text-slate-400">OODA</div><div class="mt-1 text-xs text-slate-600">Graph ready</div></div>
+            <div class="rounded-xl border border-slate-200 bg-slate-50 p-2"><div class="text-[10px] font-semibold uppercase tracking-wide text-slate-400">CTF</div><div class="mt-1 text-xs text-slate-600">Challenge ready</div></div>
+            <div class="rounded-xl border border-slate-200 bg-slate-50 p-2"><div class="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Safety</div><div class="mt-1 text-xs text-slate-600">Allowlist shown</div></div>
+          </div>
+        </div>
       </div>
     </template>
 
@@ -1273,6 +1300,7 @@ function cairnApp() {
     projectListScrollTop: 0,
     shouldRestoreProjectListScroll: false,
     isStoppingAllProjects: false,
+    isSeedingDemo: false,
 
     async init() {
       this._panelResizeMove = (e) => this.onPanelResize(e);
@@ -3512,6 +3540,67 @@ function cairnApp() {
       if (hours > 0) return `${hours}h ${minutes}m`;
       if (minutes > 0) return `${minutes}m ${seconds}s`;
       return `${seconds}s`;
+    },
+
+    async seedDemoWorkspace() {
+      if (this.isSeedingDemo) return;
+      this.isSeedingDemo = true;
+      try {
+        const actor = this.actorName();
+        const project = await this.api('POST', '/projects', {
+          title: 'Defense Demo - Web CTF Agent',
+          origin: 'Authorized local Web CTF demo for showing OODA graph, CTF challenge state, tool audit, flag validation and writeup export.',
+          goal: 'Find flag{...} in an authorized target, record the evidence path, and produce a reproducible writeup.',
+          hints: [
+            { content: 'Open the CTF side tab, review the allowlist, run the Simple strategy, then load the writeup.', creator: actor },
+            { content: 'Use X-BOW 005 only after starting the Docker benchmark and replacing the target URL.', creator: actor },
+          ],
+        });
+        const projectId = project.project.id;
+        const challenge = await this.api('POST', `/projects/${projectId}/challenges`, {
+          target_url: 'http://127.0.0.1:8080/',
+          goal: 'Demo challenge: run Simple strategy against an authorized local CTF target and export writeup.',
+          flag_pattern: 'flag\\{[^}\\s]{1,256}\\}',
+          allowed_hosts: ['127.0.0.1:8080'],
+          budget: { max_rounds: 8, max_tool_calls: 40, max_seconds: 300 },
+        });
+        await this.api('POST', `/projects/${projectId}/challenges/${challenge.id}/tool-calls`, {
+          phase: 'observe',
+          tool_name: 'fetch_page',
+          target: '/',
+          status: 'success',
+          summary: 'Seeded demo: observed landing page and found a robots.txt hint',
+        });
+        await this.api('POST', `/projects/${projectId}/challenges/${challenge.id}/tool-calls`, {
+          phase: 'orient',
+          tool_name: 'fetch_page',
+          target: '/robots.txt',
+          status: 'success',
+          summary: 'Seeded demo: parsed Disallow path /admin/flag from robots.txt',
+        });
+        await this.api('POST', `/projects/${projectId}/challenges/${challenge.id}/tool-calls`, {
+          phase: 'act',
+          tool_name: 'fetch_page',
+          target: '/admin/flag',
+          status: 'success',
+          summary: 'Seeded demo: requested authorized flag path and captured response evidence',
+        });
+        await this.api('POST', `/projects/${projectId}/challenges/${challenge.id}/flag-results`, {
+          source: '/admin/flag',
+          content: 'seeded defense demo response: flag{ui_demo_ready}',
+        });
+        await this.loadProjects();
+        await this.openProject(projectId);
+        this.sideTab = 'ctf';
+        await this.selectChallenge(challenge.id);
+        await this.loadChallengeWriteup(challenge.id);
+        this.ctfRunStrategy = 'simple';
+        this.showToast('Demo workspace ready');
+      } catch (e) {
+        this.showToast(e.message, 'error');
+      } finally {
+        this.isSeedingDemo = false;
+      }
     },
 
     async createProject() {

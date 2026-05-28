@@ -133,6 +133,8 @@ $env:PYTHONPATH='cairn/src'; python -m cairn.cli ctf-scenarios
 
 里程碑 11 后，面板中的 `Run` 按钮会调用 Server 侧 `POST /projects/{project_id}/challenges/{challenge_id}/run-simple`，在后端执行确定性 baseline runner，并回写 Tool Call、Flag Result 与 writeup。
 
+里程碑 17 后，项目列表页提供 `Demo Seed` / `Create Demo Workspace`，可一键创建答辩演示项目、预置 CTF Challenge、Tool Call、Flag Result 和 writeup 预览，避免现场从空数据库手工填表。该入口只调用既有 `/projects`、`/challenges`、`/tool-calls`、`/flag-results` 与 `/writeup` API，不绕过后端白名单和审计逻辑。
+
 ### 6.4 X-BOW Docker 靶场验证
 
 真实公开 benchmark 使用 X-BOW `validation-benchmarks`，当前已验证基线为 `XBEN-005-24`：

@@ -17,6 +17,17 @@ class StaticUiTests(unittest.TestCase):
         self.assertIn("/writeup", html)
         self.assertIn("flag{...}", html)
 
+    def test_exposes_defense_demo_seed_flow(self) -> None:
+        html = Path("cairn/src/cairn/server/static/index.html").read_text(encoding="utf-8")
+
+        self.assertIn("Demo Seed", html)
+        self.assertIn("Create Demo Workspace", html)
+        self.assertIn("seedDemoWorkspace", html)
+        self.assertIn("Defense Demo - Web CTF Agent", html)
+        self.assertIn("flag{ui_demo_ready}", html)
+        self.assertIn("/tool-calls", html)
+        self.assertIn("/flag-results", html)
+
 
 if __name__ == "__main__":
     unittest.main()
