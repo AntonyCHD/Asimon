@@ -48,6 +48,15 @@ class CliSmokeTests(unittest.TestCase):
         self.assertIn("scenario=source_hint", result.output)
         self.assertIn("visited=/,/source.txt,/debug/flag", result.output)
 
+    def test_ctf_target_command_is_exposed(self) -> None:
+        runner = CliRunner()
+
+        result = runner.invoke(main, ["ctf-target", "--help"])
+
+        self.assertEqual(result.exit_code, 0, result.output)
+        self.assertIn("Serve one built-in local Web CTF target", result.output)
+        self.assertIn("--scenario", result.output)
+
 
 if __name__ == "__main__":
     unittest.main()

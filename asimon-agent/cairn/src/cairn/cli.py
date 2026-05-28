@@ -3,7 +3,7 @@ from pathlib import Path
 import click
 import uvicorn
 
-from cairn.ctf.demo_target import demo_scenarios
+from cairn.ctf.demo_target import DemoTarget, demo_scenarios
 from cairn.ctf.smoke import format_smoke_result, run_all_demo_scenarios, run_demo_scenario, run_local_smoke
 from cairn.server import db
 
@@ -121,6 +121,34 @@ def ctf_scenarios(scenario_id: str | None, summary: bool):
             click.echo(f"flag={result.flag}")
         else:
             click.echo(format_smoke_result(result))
+
+
+@main.command("ctf-target")
+@click.option(
+    "--scenario",
+    "scenario_id",
+    type=click.Choice(tuple(demo_scenarios().keys())),
+    default="direct",
+    show_default=True,
+    help="Built-in demo target scenario.",
+)
+@click.option("--host", default="127.0.0.1", show_default=True, help="Bind host")
+@click.option("--port", default=8766, show_default=True, help="Bind port")
+def ctf_target(scenario_id: str, host: str, port: int):
+    """Serve one built-in local Web CTF target until interrupted."""
+    scenario = demo_scenarios()[scenario_id]
+    try:
+        with DemoTarget(host=host, port=port, scenario=scenario) as target:
+            click.echo(f"scenario={scenario_id}", flush=True)
+            click.echo(f"target={target.base_url}", flush=True)
+            click.echo(f"flag_path={scenario.flag_path}", flush=True)
+            click.echo("Press Ctrl+C to stop.", flush=True)
+            import time
+
+            while True:
+                time.sleep(3600)
+    except KeyboardInterrupt:
+        click.echo("Stopped.")
 
 
 if __name__ == "__main__":
