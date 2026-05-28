@@ -584,6 +584,10 @@
         </button>
         <button @click="sideTab = 'log'" class="flex-1 px-3 py-2.5 text-xs font-medium transition"
           :class="sideTab === 'log' ? 'text-brand-600 border-b-2 border-brand-500' : 'text-slate-400 hover:text-slate-600'">Log</button>
+        <button @click="sideTab = 'ctf'; loadChallenges()" class="flex-1 px-3 py-2.5 text-xs font-medium transition"
+          :class="sideTab === 'ctf' ? 'text-brand-600 border-b-2 border-brand-500' : 'text-slate-400 hover:text-slate-600'">
+          CTF <span class="ml-0.5 text-[10px] opacity-60" x-text="challenges.length"></span>
+        </button>
       </div>
 
       <!-- Detail -->
@@ -784,6 +788,125 @@
               </template>
             </button>
           </div>
+        </template>
+      </div>
+
+      <!-- CTF -->
+      <div x-show="sideTab === 'ctf'" class="flex-1 overflow-y-auto p-4 space-y-4 bg-slate-50/40">
+        <section class="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+          <div class="px-4 py-3 border-b border-slate-100 bg-slate-50/80 flex items-center justify-between gap-3">
+            <div>
+              <div class="text-sm font-semibold text-slate-700">Challenge Run</div>
+              <div class="text-[11px] text-slate-400">Create an authorized Web CTF target</div>
+            </div>
+            <button type="button" @click="loadChallenges()" class="h-7 px-2.5 rounded-lg border border-slate-200 text-xs text-slate-500 hover:bg-slate-50 transition">Refresh</button>
+          </div>
+          <div class="p-4 space-y-3">
+            <input x-model="ctfForm.target_url" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-100" placeholder="Target URL, e.g. http://127.0.0.1:8080/">
+            <textarea x-model="ctfForm.goal" rows="2" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-100 resize-none" placeholder="Goal"></textarea>
+            <input x-model="ctfForm.allowed_hosts" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-100" placeholder="Allowed hosts, comma separated; empty means target host">
+            <div class="grid grid-cols-3 gap-2">
+              <input x-model.number="ctfForm.max_rounds" type="number" min="1" class="rounded-xl border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-100" title="Max rounds">
+              <input x-model.number="ctfForm.max_tool_calls" type="number" min="1" class="rounded-xl border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-100" title="Max tool calls">
+              <input x-model.number="ctfForm.max_seconds" type="number" min="1" class="rounded-xl border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-100" title="Max seconds">
+            </div>
+            <button type="button" @click="createChallengeRun()" :disabled="challengeLoading"
+              class="w-full rounded-xl bg-slate-800 px-3 py-2 text-sm font-medium text-white hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition">
+              Create Challenge
+            </button>
+          </div>
+        </section>
+
+        <section class="space-y-2">
+          <template x-if="challenges.length === 0">
+            <div class="rounded-2xl border border-dashed border-slate-200 bg-white/80 px-5 py-8 text-center shadow-sm">
+              <p class="text-sm text-slate-400">No CTF challenges yet</p>
+            </div>
+          </template>
+          <template x-for="challenge in challenges" :key="challenge.id">
+            <button type="button" @click="selectChallenge(challenge.id)"
+              class="w-full rounded-2xl border bg-white p-4 text-left shadow-sm transition hover:bg-slate-50"
+              :class="selectedChallengeId === challenge.id ? 'border-slate-700' : 'border-slate-200'">
+              <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2">
+                    <span class="font-mono text-xs font-semibold text-slate-700" x-text="challenge.id"></span>
+                    <span class="rounded-md px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide" :class="challengeStatusClass(challenge.status)" x-text="challenge.status"></span>
+                  </div>
+                  <p class="mt-1 truncate text-sm text-slate-600" x-text="challenge.target_url"></p>
+                </div>
+                <span class="text-[11px] text-slate-400 tabular-nums" x-text="formatTime(challenge.created_at)"></span>
+              </div>
+            </button>
+          </template>
+        </section>
+
+        <template x-if="selectedChallengeDetail">
+          <section class="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+            <div class="px-4 py-3 border-b border-slate-100 bg-slate-50/80">
+              <div class="flex items-center justify-between gap-3">
+                <div>
+                  <div class="text-sm font-semibold text-slate-700" x-text="selectedChallengeDetail.challenge.id"></div>
+                  <div class="text-[11px] text-slate-400" x-text="selectedChallengeDetail.challenge.goal"></div>
+                </div>
+                <button type="button" @click="loadChallengeWriteup(selectedChallengeDetail.challenge.id)" class="h-7 px-2.5 rounded-lg border border-slate-200 text-xs text-slate-500 hover:bg-slate-50 transition">Writeup</button>
+              </div>
+            </div>
+            <div class="p-4 space-y-4">
+              <div class="grid grid-cols-3 gap-2 text-center">
+                <div class="rounded-xl border border-slate-200 bg-slate-50 p-2">
+                  <div class="text-lg font-semibold text-slate-700" x-text="selectedChallengeDetail.tool_calls.length"></div>
+                  <div class="text-[10px] uppercase tracking-wide text-slate-400">Tools</div>
+                </div>
+                <div class="rounded-xl border border-slate-200 bg-slate-50 p-2">
+                  <div class="text-lg font-semibold text-slate-700" x-text="selectedChallengeDetail.flag_results.length"></div>
+                  <div class="text-[10px] uppercase tracking-wide text-slate-400">Flags</div>
+                </div>
+                <div class="rounded-xl border border-slate-200 bg-slate-50 p-2">
+                  <div class="text-lg font-semibold text-slate-700" x-text="selectedChallengeDetail.challenge.budget.max_tool_calls"></div>
+                  <div class="text-[10px] uppercase tracking-wide text-slate-400">Budget</div>
+                </div>
+              </div>
+              <div class="space-y-2">
+                <div class="text-[10px] font-semibold uppercase tracking-widest text-slate-400">Allowed Hosts</div>
+                <p class="font-mono text-xs text-slate-600 break-all" x-text="formatAllowedHosts(selectedChallengeDetail.challenge.allowed_hosts)"></p>
+              </div>
+              <div class="space-y-2">
+                <div class="text-[10px] font-semibold uppercase tracking-widest text-slate-400">Tool Calls</div>
+                <template x-if="selectedChallengeDetail.tool_calls.length === 0">
+                  <p class="text-sm text-slate-300">No tool calls recorded</p>
+                </template>
+                <template x-for="call in selectedChallengeDetail.tool_calls" :key="call.id">
+                  <div class="rounded-xl border border-slate-200 bg-slate-50 p-3">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="font-mono text-xs text-slate-700" x-text="`${call.phase}/${call.tool_name}`"></span>
+                      <span class="rounded-md px-2 py-0.5 text-[10px] font-semibold" :class="call.allowed ? 'bg-teal-50 text-teal-700' : 'bg-rose-50 text-rose-600'" x-text="call.allowed ? 'allowed' : 'blocked'"></span>
+                    </div>
+                    <p class="mt-1 text-xs text-slate-500 break-all" x-text="call.target"></p>
+                    <p class="mt-1 text-xs text-slate-400" x-text="call.summary"></p>
+                  </div>
+                </template>
+              </div>
+              <div class="space-y-2">
+                <div class="text-[10px] font-semibold uppercase tracking-widest text-slate-400">Flag Results</div>
+                <template x-if="selectedChallengeDetail.flag_results.length === 0">
+                  <p class="text-sm text-slate-300">No flag results recorded</p>
+                </template>
+                <template x-for="flag in selectedChallengeDetail.flag_results" :key="flag.id">
+                  <div class="rounded-xl border p-3" :class="flag.accepted ? 'border-teal-200 bg-teal-50/50' : 'border-slate-200 bg-slate-50'">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="font-mono text-xs font-semibold" :class="flag.accepted ? 'text-teal-700' : 'text-slate-500'" x-text="flag.flag || 'not accepted'"></span>
+                      <span class="text-[10px] text-slate-400" x-text="flag.source"></span>
+                    </div>
+                    <p class="mt-1 text-xs text-slate-500 break-words" x-text="flag.evidence_excerpt || '—'"></p>
+                  </div>
+                </template>
+              </div>
+              <template x-if="challengeWriteup">
+                <pre class="max-h-72 overflow-auto rounded-xl border border-slate-200 bg-slate-900 p-3 text-xs leading-relaxed text-slate-100 whitespace-pre-wrap" x-text="challengeWriteup"></pre>
+              </template>
+            </div>
+          </section>
         </template>
       </div>
     </div>
@@ -1072,6 +1195,11 @@ function cairnApp() {
     projects: [],
     project: null,
     selectedProjectId: '',
+    challenges: [],
+    selectedChallengeId: '',
+    selectedChallengeDetail: null,
+    challengeWriteup: '',
+    challengeLoading: false,
     polling: true,
     pollTimer: null,
     cy: null,
@@ -1102,6 +1230,15 @@ function cairnApp() {
     concludeForm: { description: '', intentId: '' },
     completeForm: { description: '' },
     hintForm: { content: '' },
+    ctfForm: {
+      target_url: 'http://127.0.0.1:8080/',
+      goal: 'Find a flag matching flag{...} in the authorized Web CTF target',
+      flag_pattern: 'flag\\{[^}\\s]{1,256}\\}',
+      allowed_hosts: '',
+      max_rounds: 8,
+      max_tool_calls: 40,
+      max_seconds: 300,
+    },
     reopenForm: { projectId: '', projectTitle: '', description: '' },
     renameForm: { projectId: '', originalTitle: '', title: '' },
     localPrefs: { actor_name: 'Human', layout_mode: 'dagre_tb' },
@@ -1581,7 +1718,99 @@ function cairnApp() {
     },
 
     async loadProject(id) {
-      try { this.project = await this.api('GET', `/projects/${id}`); } catch(e) { this.showToast(e.message, 'error'); }
+      try {
+        this.project = await this.api('GET', `/projects/${id}`);
+        await this.loadChallenges(id, { silent: true });
+      } catch(e) {
+        this.showToast(e.message, 'error');
+      }
+    },
+
+    parseAllowedHosts(value) {
+      return String(value || '')
+        .split(/[\n,]/)
+        .map(item => item.trim().toLowerCase())
+        .filter(Boolean);
+    },
+
+    formatAllowedHosts(hosts) {
+      return Array.isArray(hosts) && hosts.length ? hosts.join(', ') : 'target host';
+    },
+
+    challengeStatusClass(status) {
+      const classes = {
+        active: 'bg-amber-50 text-amber-700',
+        completed: 'bg-teal-50 text-teal-700',
+        failed: 'bg-rose-50 text-rose-600',
+      };
+      return classes[status] || 'bg-slate-100 text-slate-500';
+    },
+
+    async loadChallenges(projectId = this.selectedProjectId, options = {}) {
+      if (!projectId) return;
+      try {
+        this.challenges = await this.api('GET', `/projects/${projectId}/challenges`);
+        const stillSelected = this.challenges.some(item => item.id === this.selectedChallengeId);
+        if (!stillSelected) {
+          this.selectedChallengeId = '';
+          this.selectedChallengeDetail = null;
+          this.challengeWriteup = '';
+        } else if (this.sideTab === 'ctf') {
+          await this.loadChallengeDetail(this.selectedChallengeId, { silent: true });
+        }
+      } catch (e) {
+        if (!options.silent) this.showToast(e.message, 'error');
+      }
+    },
+
+    async selectChallenge(challengeId) {
+      this.selectedChallengeId = challengeId;
+      this.challengeWriteup = '';
+      await this.loadChallengeDetail(challengeId);
+    },
+
+    async loadChallengeDetail(challengeId = this.selectedChallengeId, options = {}) {
+      if (!this.selectedProjectId || !challengeId) return;
+      try {
+        this.selectedChallengeDetail = await this.api('GET', `/projects/${this.selectedProjectId}/challenges/${challengeId}`);
+      } catch (e) {
+        if (!options.silent) this.showToast(e.message, 'error');
+      }
+    },
+
+    async loadChallengeWriteup(challengeId = this.selectedChallengeId) {
+      if (!this.selectedProjectId || !challengeId) return;
+      try {
+        this.challengeWriteup = await this.fetchText(`/projects/${this.selectedProjectId}/challenges/${challengeId}/writeup`);
+      } catch (e) {
+        this.showToast(e.message, 'error');
+      }
+    },
+
+    async createChallengeRun() {
+      if (!this.selectedProjectId || this.challengeLoading) return;
+      this.challengeLoading = true;
+      try {
+        const body = {
+          target_url: this.ctfForm.target_url,
+          goal: this.ctfForm.goal,
+          flag_pattern: this.ctfForm.flag_pattern,
+          allowed_hosts: this.parseAllowedHosts(this.ctfForm.allowed_hosts),
+          budget: {
+            max_rounds: Number(this.ctfForm.max_rounds) || 8,
+            max_tool_calls: Number(this.ctfForm.max_tool_calls) || 40,
+            max_seconds: Number(this.ctfForm.max_seconds) || 300,
+          },
+        };
+        const created = await this.api('POST', `/projects/${this.selectedProjectId}/challenges`, body);
+        await this.loadChallenges(this.selectedProjectId);
+        await this.selectChallenge(created.id);
+        this.showToast(`Created ${created.id}`);
+      } catch (e) {
+        this.showToast(e.message, 'error');
+      } finally {
+        this.challengeLoading = false;
+      }
     },
 
     async toggleProjectStop() {
@@ -2112,6 +2341,10 @@ function cairnApp() {
       this.shouldRestoreProjectListScroll = true;
       this.project = null;
       this.selectedProjectId = '';
+      this.challenges = [];
+      this.selectedChallengeId = '';
+      this.selectedChallengeDetail = null;
+      this.challengeWriteup = '';
       this.selectedNode = null;
       this.selectedFacts = [];
       this.selectedTimelineEntryId = null;

@@ -106,6 +106,10 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify_local.ps1
 
 验证内容包括：`unittest`、`compileall`、`cairn ctf-smoke --writeup-path`，并检查导出的 writeup 是否包含 `flag{local_smoke_ok}` 与 `## cr001 解题 Writeup`。
 
+### 6.2 Web UI Challenge 面板
+
+项目详情页右侧面板新增 `CTF` 标签页，可创建 Challenge Run、查看授权 host、预算、Tool Call、Flag Result，并直接加载该 Challenge 的 Markdown writeup。该视图用于课程演示时把 API 侧的解题轨迹转化为可观察界面。
+
 ### 7. 安全边界
 
 本项目仅用于授权 CTF、课程靶场和本地 benchmark。默认开发策略是本地部署、目标白名单、工具白名单、预算控制和审计日志。禁止将系统用于未授权真实目标。
