@@ -28,6 +28,13 @@ class StaticUiTests(unittest.TestCase):
         self.assertIn("/tool-calls", html)
         self.assertIn("/flag-results", html)
 
+    def test_supports_ctf_deep_link_for_screenshots(self) -> None:
+        html = Path("cairn/src/cairn/server/static/index.html").read_text(encoding="utf-8")
+
+        self.assertIn("detail|timeline|hints|ctf", html)
+        self.assertIn("options.tab", html)
+        self.assertIn("#/projects/${id}/${options.tab}", html)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1317,11 +1317,14 @@ function cairnApp() {
 
     handleRoute() {
       const hash = location.hash || '#/';
-      const m = hash.match(/^#\/projects\/(.+)$/);
+      const m = hash.match(/^#\/projects\/([^/]+)(?:\/(detail|timeline|hints|ctf))?$/);
       if (m) {
         const id = m[1];
+        const tab = m[2] || 'detail';
         if (this.selectedProjectId !== id || this.view !== 'graph') {
-          this.openProject(id);
+          this.openProject(id, { tab, preserveHash: true });
+        } else if (['detail', 'timeline', 'hints', 'ctf'].includes(tab)) {
+          this.sideTab = tab;
         }
       } else {
         if (this.view !== 'list') this.backToList(true);
@@ -2344,7 +2347,7 @@ function cairnApp() {
       }
     },
 
-    async openProject(id) {
+    async openProject(id, options = {}) {
       if (this.replay.active) {
         this.stopReplayTimer();
         this.replay.active = false;
@@ -2362,9 +2365,11 @@ function cairnApp() {
       this.selectedNode = null;
       this.selectedFacts = [];
       this.selectedTimelineEntryId = null;
+      if (options.tab && ['detail', 'timeline', 'hints', 'ctf'].includes(options.tab)) this.sideTab = options.tab;
       await this.loadProject(id);
       this.view = 'graph';
-      if (location.hash !== `#/projects/${id}`) location.hash = `/projects/${id}`;
+      const desiredHash = options.tab && options.tab !== 'detail' ? `#/projects/${id}/${options.tab}` : `#/projects/${id}`;
+      if (!options.preserveHash && location.hash !== desiredHash) location.hash = desiredHash.replace(/^#/, '');
       this.$nextTick(() => {
         const clampedWidth = this.clampPanelWidth(this.sidePanelWidth);
         if (clampedWidth !== this.sidePanelWidth) {

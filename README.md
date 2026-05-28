@@ -179,6 +179,17 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify_defense_evi
 
 默认产物目录为 `asimon-agent/artifacts/defense-evidence/`，核心文件包括 `manifest.md`、`unit-tests.txt`、`local-smoke-writeup.md`、`ctf-scenarios-summary.txt`、`server-health.json`、`challenge-detail.json` 与 `blocked-tool-call.json`。其中 `blocked-tool-call.json` 证明越权目标会被记录为 `allowed=false`、`status=blocked`。
 
+### 6.8 UI 证据截图包
+
+如需为答辩材料生成 UI 证据，可运行：
+
+```powershell
+cd "C:\Users\31982\Desktop\代码\网络空间安全综合实践※\asimon"
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify_ui_evidence.ps1
+```
+
+脚本会启动临时 Server、截取空状态 Demo Seed 入口、通过公开 API 写入演示 Project/Challenge/Tool Call/Flag Result，再打开 `#/projects/{id}/ctf` 截取 CTF 面板证据。若当前机器的 Chrome headless 不可用，脚本会生成明确标注的 fallback PNG，并在 `asimon-agent/artifacts/ui-evidence/manifest.md` 记录失败原因，避免把 fallback 当作真实浏览器截图。
+
 ### 7. 安全边界
 
 本项目仅用于授权 CTF、课程靶场和本地 benchmark。默认开发策略是本地部署、目标白名单、工具白名单、预算控制和审计日志。禁止将系统用于未授权真实目标。
