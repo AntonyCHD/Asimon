@@ -48,10 +48,34 @@ def next_hint_id(conn: sqlite3.Connection, project_id: str) -> str:
     return _next_scoped_id(conn, "hint", "h", project_id)
 
 
+def next_challenge_id(conn: sqlite3.Connection, project_id: str) -> str:
+    return _next_scoped_id(conn, "challenge_run", "cr", project_id)
+
+
+def next_tool_call_id(conn: sqlite3.Connection, project_id: str) -> str:
+    return _next_scoped_id(conn, "tool_call", "tc", project_id)
+
+
+def next_flag_result_id(conn: sqlite3.Connection, project_id: str) -> str:
+    return _next_scoped_id(conn, "flag_result", "fr", project_id)
+
+
 def get_project_or_404(conn: sqlite3.Connection, project_id: str) -> sqlite3.Row:
     row = conn.execute("SELECT * FROM projects WHERE id = ?", (project_id,)).fetchone()
     if row is None:
         raise HTTPException(404, "Project not found")
+    return row
+
+
+def get_challenge_or_404(
+    conn: sqlite3.Connection, project_id: str, challenge_id: str
+) -> sqlite3.Row:
+    row = conn.execute(
+        "SELECT * FROM challenge_runs WHERE id = ? AND project_id = ?",
+        (challenge_id, project_id),
+    ).fetchone()
+    if row is None:
+        raise HTTPException(404, "Challenge run not found")
     return row
 
 

@@ -1,0 +1,127 @@
+from __future__ import annotations
+
+import tempfile
+import unittest
+from pathlib import Path
+
+from fastapi.testclient import TestClient
+
+from cairn.server import db
+from cairn.server.app import app
+
+
+class ChallengeApiTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        db.configure(Path(self.tmp.name) / "cairn-test.db", force=True)
+        self.client = TestClient(app)
+        project_response = self.client.post(
+            "/projects",
+            json={
+                "title": "ctf demo",
+                "origin": "Target is http://127.0.0.1:8080",
+                "goal": "Find flag{...}",
+            },
+        )
+        self.assertEqual(project_response.status_code, 201, project_response.text)
+        self.project_id = project_response.json()["project"]["id"]
+
+    def tearDown(self) -> None:
+        self.client.close()
+        self.tmp.cleanup()
+
+    def test_create_and_list_challenge_run(self) -> None:
+        response = self.client.post(
+            f"/projects/{self.project_id}/challenges",
+            json={
+                "target_url": "http://127.0.0.1:8080/start",
+                "goal": "Find the local flag",
+                "budget": {"max_rounds": 3, "max_tool_calls": 9, "max_seconds": 60},
+            },
+        )
+
+        self.assertEqual(response.status_code, 201, response.text)
+        challenge = response.json()
+        self.assertEqual(challenge["id"], "cr001")
+        self.assertEqual(challenge["allowed_hosts"], ["127.0.0.1:8080"])
+        self.assertEqual(challenge["budget"]["max_rounds"], 3)
+
+        list_response = self.client.get(f"/projects/{self.project_id}/challenges")
+        self.assertEqual(list_response.status_code, 200, list_response.text)
+        self.assertEqual([item["id"] for item in list_response.json()], ["cr001"])
+
+    def test_tool_call_records_allowlist_decision(self) -> None:
+        challenge_id = self._create_challenge()
+
+        allowed = self.client.post(
+            f"/projects/{self.project_id}/challenges/{challenge_id}/tool-calls",
+            json={
+                "phase": "act",
+                "tool_name": "fetch_page",
+                "target": "/flag",
+                "status": "success",
+                "summary": "Fetched local flag page",
+            },
+        )
+        blocked = self.client.post(
+            f"/projects/{self.project_id}/challenges/{challenge_id}/tool-calls",
+            json={
+                "phase": "act",
+                "tool_name": "fetch_page",
+                "target": "http://example.com/flag",
+                "status": "success",
+                "summary": "Attempted out-of-scope fetch",
+            },
+        )
+
+        self.assertEqual(allowed.status_code, 201, allowed.text)
+        self.assertTrue(allowed.json()["allowed"])
+        self.assertEqual(allowed.json()["status"], "success")
+        self.assertEqual(blocked.status_code, 201, blocked.text)
+        self.assertFalse(blocked.json()["allowed"])
+        self.assertEqual(blocked.json()["status"], "blocked")
+
+        detail = self.client.get(f"/projects/{self.project_id}/challenges/{challenge_id}")
+        self.assertEqual(detail.status_code, 200, detail.text)
+        self.assertEqual(len(detail.json()["tool_calls"]), 2)
+
+    def test_flag_result_completes_challenge_when_accepted(self) -> None:
+        challenge_id = self._create_challenge()
+
+        rejected = self.client.post(
+            f"/projects/{self.project_id}/challenges/{challenge_id}/flag-results",
+            json={"content": "no token here", "source": "/index"},
+        )
+        accepted = self.client.post(
+            f"/projects/{self.project_id}/challenges/{challenge_id}/flag-results",
+            json={"content": "prefix flag{server_api_ok} suffix", "source": "/flag"},
+        )
+
+        self.assertEqual(rejected.status_code, 201, rejected.text)
+        self.assertFalse(rejected.json()["accepted"])
+        self.assertEqual(accepted.status_code, 201, accepted.text)
+        self.assertTrue(accepted.json()["accepted"])
+        self.assertEqual(accepted.json()["flag"], "flag{server_api_ok}")
+        self.assertIn("flag{server_api_ok}", accepted.json()["evidence_excerpt"])
+
+        detail = self.client.get(f"/projects/{self.project_id}/challenges/{challenge_id}")
+        self.assertEqual(detail.status_code, 200, detail.text)
+        payload = detail.json()
+        self.assertEqual(payload["challenge"]["status"], "completed")
+        self.assertIsNotNone(payload["challenge"]["completed_at"])
+        self.assertEqual(len(payload["flag_results"]), 2)
+
+    def _create_challenge(self) -> str:
+        response = self.client.post(
+            f"/projects/{self.project_id}/challenges",
+            json={
+                "target_url": "http://127.0.0.1:8080/",
+                "goal": "Find flag",
+            },
+        )
+        self.assertEqual(response.status_code, 201, response.text)
+        return response.json()["id"]
+
+
+if __name__ == "__main__":
+    unittest.main()

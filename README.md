@@ -62,7 +62,7 @@ http://127.0.0.1:8000
 
 ### 5. 单元测试
 
-当前第一个开发里程碑已建立 CTF-agent 核心契约测试，覆盖 Challenge 白名单、flag 验证和路径评分：
+当前已建立 CTF-agent 核心契约与 Server API 测试，覆盖 Challenge 白名单、flag 验证、路径评分、Challenge Run 持久化、Tool Call 审计与 Flag Result 写入：
 
 ```powershell
 cd "C:\Users\31982\Desktop\代码\网络空间安全综合实践※\asimon\asimon-agent"

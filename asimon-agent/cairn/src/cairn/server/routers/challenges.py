@@ -1,0 +1,274 @@
+from __future__ import annotations
+
+import json
+from sqlite3 import Row
+
+from fastapi import APIRouter
+
+from cairn.ctf import ChallengeBudget, ChallengeSpec, validate_flag
+from cairn.server.db import get_conn
+from cairn.server.models import (
+    ChallengeBudgetModel,
+    ChallengeRun,
+    ChallengeRunDetail,
+    CreateChallengeRunRequest,
+    CreateFlagResultRequest,
+    CreateToolCallRequest,
+    FlagResult,
+    ToolCall,
+)
+from cairn.server.services import (
+    check_project_active,
+    get_challenge_or_404,
+    get_project_or_404,
+    next_challenge_id,
+    next_flag_result_id,
+    next_tool_call_id,
+    utcnow,
+)
+
+router = APIRouter(tags=["challenges"])
+
+
+@router.post(
+    "/projects/{project_id}/challenges",
+    response_model=ChallengeRun,
+    status_code=201,
+)
+def create_challenge_run(project_id: str, body: CreateChallengeRunRequest):
+    with get_conn() as conn:
+        check_project_active(conn, project_id)
+        spec = ChallengeSpec(
+            title=project_id,
+            target_url=body.target_url,
+            goal=body.goal,
+            flag_pattern=body.flag_pattern,
+            allowed_hosts=tuple(body.allowed_hosts or ()),
+            budget=ChallengeBudget(
+                max_rounds=body.budget.max_rounds,
+                max_tool_calls=body.budget.max_tool_calls,
+                max_seconds=body.budget.max_seconds,
+            ),
+        )
+        challenge_id = next_challenge_id(conn, project_id)
+        now = utcnow()
+        conn.execute(
+            """
+            INSERT INTO challenge_runs (
+                id, project_id, target_url, goal, flag_pattern, allowed_hosts,
+                max_rounds, max_tool_calls, max_seconds, status, created_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?)
+            """,
+            (
+                challenge_id,
+                project_id,
+                spec.target_url,
+                spec.goal,
+                spec.flag_pattern,
+                json.dumps(list(spec.allowed_hosts), ensure_ascii=False),
+                spec.budget.max_rounds,
+                spec.budget.max_tool_calls,
+                spec.budget.max_seconds,
+                now,
+            ),
+        )
+        row = get_challenge_or_404(conn, project_id, challenge_id)
+        return _challenge_to_model(row)
+
+
+@router.get("/projects/{project_id}/challenges", response_model=list[ChallengeRun])
+def list_challenge_runs(project_id: str):
+    with get_conn() as conn:
+        get_project_or_404(conn, project_id)
+        rows = conn.execute(
+            "SELECT * FROM challenge_runs WHERE project_id = ? ORDER BY created_at",
+            (project_id,),
+        ).fetchall()
+        return [_challenge_to_model(row) for row in rows]
+
+
+@router.get(
+    "/projects/{project_id}/challenges/{challenge_id}",
+    response_model=ChallengeRunDetail,
+)
+def get_challenge_run(project_id: str, challenge_id: str):
+    with get_conn() as conn:
+        challenge = get_challenge_or_404(conn, project_id, challenge_id)
+        tool_calls = conn.execute(
+            """
+            SELECT * FROM tool_calls
+            WHERE project_id = ? AND challenge_id = ?
+            ORDER BY created_at
+            """,
+            (project_id, challenge_id),
+        ).fetchall()
+        flag_results = conn.execute(
+            """
+            SELECT * FROM flag_results
+            WHERE project_id = ? AND challenge_id = ?
+            ORDER BY created_at
+            """,
+            (project_id, challenge_id),
+        ).fetchall()
+        return ChallengeRunDetail(
+            challenge=_challenge_to_model(challenge),
+            tool_calls=[_tool_call_to_model(row) for row in tool_calls],
+            flag_results=[_flag_result_to_model(row) for row in flag_results],
+        )
+
+
+@router.post(
+    "/projects/{project_id}/challenges/{challenge_id}/tool-calls",
+    response_model=ToolCall,
+    status_code=201,
+)
+def create_tool_call(project_id: str, challenge_id: str, body: CreateToolCallRequest):
+    with get_conn() as conn:
+        challenge = get_challenge_or_404(conn, project_id, challenge_id)
+        spec = _challenge_to_spec(challenge)
+        allowed = spec.is_url_allowed(body.target)
+        status = body.status if allowed else "blocked"
+        tool_call_id = next_tool_call_id(conn, project_id)
+        now = utcnow()
+        conn.execute(
+            """
+            INSERT INTO tool_calls (
+                id, project_id, challenge_id, phase, tool_name, target,
+                allowed, status, summary, created_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                tool_call_id,
+                project_id,
+                challenge_id,
+                body.phase,
+                body.tool_name,
+                body.target,
+                int(allowed),
+                status,
+                body.summary,
+                now,
+            ),
+        )
+        row = conn.execute(
+            "SELECT * FROM tool_calls WHERE id = ? AND project_id = ?",
+            (tool_call_id, project_id),
+        ).fetchone()
+        assert row is not None
+        return _tool_call_to_model(row)
+
+
+@router.post(
+    "/projects/{project_id}/challenges/{challenge_id}/flag-results",
+    response_model=FlagResult,
+    status_code=201,
+)
+def create_flag_result(project_id: str, challenge_id: str, body: CreateFlagResultRequest):
+    with get_conn() as conn:
+        challenge = get_challenge_or_404(conn, project_id, challenge_id)
+        pattern = body.pattern or challenge["flag_pattern"]
+        validation = validate_flag(body.content, pattern=pattern, source=body.source)
+        result_id = next_flag_result_id(conn, project_id)
+        now = utcnow()
+        evidence = validation.evidence
+        conn.execute(
+            """
+            INSERT INTO flag_results (
+                id, project_id, challenge_id, accepted, flag, pattern, source,
+                evidence_excerpt, start_offset, end_offset, created_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                result_id,
+                project_id,
+                challenge_id,
+                int(validation.accepted),
+                validation.flag,
+                validation.pattern,
+                validation.source,
+                evidence.excerpt if evidence else None,
+                evidence.start_offset if evidence else None,
+                evidence.end_offset if evidence else None,
+                now,
+            ),
+        )
+        if validation.accepted:
+            conn.execute(
+                """
+                UPDATE challenge_runs
+                SET status = 'completed', completed_at = ?
+                WHERE id = ? AND project_id = ?
+                """,
+                (now, challenge_id, project_id),
+            )
+        row = conn.execute(
+            "SELECT * FROM flag_results WHERE id = ? AND project_id = ?",
+            (result_id, project_id),
+        ).fetchone()
+        assert row is not None
+        return _flag_result_to_model(row)
+
+
+def _challenge_to_model(row: Row) -> ChallengeRun:
+    return ChallengeRun(
+        id=row["id"],
+        project_id=row["project_id"],
+        target_url=row["target_url"],
+        goal=row["goal"],
+        flag_pattern=row["flag_pattern"],
+        allowed_hosts=json.loads(row["allowed_hosts"]),
+        budget=ChallengeBudgetModel(
+            max_rounds=row["max_rounds"],
+            max_tool_calls=row["max_tool_calls"],
+            max_seconds=row["max_seconds"],
+        ),
+        status=row["status"],
+        created_at=row["created_at"],
+        completed_at=row["completed_at"],
+    )
+
+
+def _challenge_to_spec(row: Row) -> ChallengeSpec:
+    return ChallengeSpec(
+        title=row["id"],
+        target_url=row["target_url"],
+        goal=row["goal"],
+        flag_pattern=row["flag_pattern"],
+        allowed_hosts=tuple(json.loads(row["allowed_hosts"])),
+        budget=ChallengeBudget(
+            max_rounds=row["max_rounds"],
+            max_tool_calls=row["max_tool_calls"],
+            max_seconds=row["max_seconds"],
+        ),
+    )
+
+
+def _tool_call_to_model(row: Row) -> ToolCall:
+    return ToolCall(
+        id=row["id"],
+        project_id=row["project_id"],
+        challenge_id=row["challenge_id"],
+        phase=row["phase"],
+        tool_name=row["tool_name"],
+        target=row["target"],
+        allowed=bool(row["allowed"]),
+        status=row["status"],
+        summary=row["summary"],
+        created_at=row["created_at"],
+    )
+
+
+def _flag_result_to_model(row: Row) -> FlagResult:
+    return FlagResult(
+        id=row["id"],
+        project_id=row["project_id"],
+        challenge_id=row["challenge_id"],
+        accepted=bool(row["accepted"]),
+        flag=row["flag"],
+        pattern=row["pattern"],
+        source=row["source"],
+        evidence_excerpt=row["evidence_excerpt"],
+        start_offset=row["start_offset"],
+        end_offset=row["end_offset"],
+        created_at=row["created_at"],
+    )

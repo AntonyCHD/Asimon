@@ -240,3 +240,124 @@ class ReopenResponse(BaseModel):
     project: ProjectMeta
     fact: Fact
     intent: Intent
+
+
+class ChallengeBudgetModel(BaseModel):
+    max_rounds: int = Field(default=8, gt=0)
+    max_tool_calls: int = Field(default=40, gt=0)
+    max_seconds: int = Field(default=300, gt=0)
+
+
+class ChallengeRun(BaseModel):
+    id: str
+    project_id: str
+    target_url: str
+    goal: str
+    flag_pattern: str
+    allowed_hosts: list[str]
+    budget: ChallengeBudgetModel
+    status: Literal["active", "completed", "failed"]
+    created_at: str
+    completed_at: str | None = None
+
+
+class CreateChallengeRunRequest(BaseModel):
+    target_url: str
+    goal: str
+    flag_pattern: str = r"flag\{[^}\s]{1,256}\}"
+    allowed_hosts: list[str] | None = None
+    budget: ChallengeBudgetModel = Field(default_factory=ChallengeBudgetModel)
+
+    @field_validator("target_url", "goal", "flag_pattern")
+    @classmethod
+    def validate_non_empty_text(cls, value: str) -> str:
+        text = value.strip()
+        if not text:
+            raise ValueError("must not be empty")
+        return text
+
+    @field_validator("allowed_hosts")
+    @classmethod
+    def validate_allowed_hosts(cls, value: list[str] | None) -> list[str] | None:
+        if value is None:
+            return None
+        cleaned = []
+        for item in value:
+            text = item.strip().lower()
+            if not text:
+                raise ValueError("allowed hosts must not be empty")
+            if text not in cleaned:
+                cleaned.append(text)
+        return cleaned
+
+
+class ToolCall(BaseModel):
+    id: str
+    project_id: str
+    challenge_id: str
+    phase: Literal["observe", "orient", "decide", "act", "reflect"]
+    tool_name: str
+    target: str
+    allowed: bool
+    status: Literal["planned", "blocked", "success", "failed"]
+    summary: str
+    created_at: str
+
+
+class CreateToolCallRequest(BaseModel):
+    phase: Literal["observe", "orient", "decide", "act", "reflect"]
+    tool_name: str
+    target: str
+    status: Literal["planned", "blocked", "success", "failed"]
+    summary: str
+
+    @field_validator("tool_name", "target", "summary")
+    @classmethod
+    def validate_non_empty_text(cls, value: str) -> str:
+        text = value.strip()
+        if not text:
+            raise ValueError("must not be empty")
+        return text
+
+
+class FlagResult(BaseModel):
+    id: str
+    project_id: str
+    challenge_id: str
+    accepted: bool
+    flag: str | None = None
+    pattern: str
+    source: str | None = None
+    evidence_excerpt: str | None = None
+    start_offset: int | None = None
+    end_offset: int | None = None
+    created_at: str
+
+
+class CreateFlagResultRequest(BaseModel):
+    content: str
+    source: str | None = None
+    pattern: str | None = None
+
+    @field_validator("content")
+    @classmethod
+    def validate_content(cls, value: str) -> str:
+        if value == "":
+            raise ValueError("content must not be empty")
+        return value
+
+    @field_validator("source", "pattern")
+    @classmethod
+    def validate_optional_non_empty_text(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        text = value.strip()
+        if not text:
+            raise ValueError("must not be empty")
+        return text
+
+
+class ChallengeRunDetail(BaseModel):
+    challenge: ChallengeRun
+    tool_calls: list[ToolCall]
+    flag_results: list[FlagResult]

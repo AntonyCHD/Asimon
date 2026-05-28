@@ -78,12 +78,59 @@ CREATE TABLE IF NOT EXISTS scoped_counters (
     value INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (project_id, kind)
 );
+
+CREATE TABLE IF NOT EXISTS challenge_runs (
+    id TEXT NOT NULL,
+    project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+    target_url TEXT NOT NULL,
+    goal TEXT NOT NULL,
+    flag_pattern TEXT NOT NULL,
+    allowed_hosts TEXT NOT NULL,
+    max_rounds INTEGER NOT NULL,
+    max_tool_calls INTEGER NOT NULL,
+    max_seconds INTEGER NOT NULL,
+    status TEXT NOT NULL DEFAULT 'active',
+    created_at TEXT NOT NULL,
+    completed_at TEXT,
+    PRIMARY KEY (id, project_id)
+);
+
+CREATE TABLE IF NOT EXISTS tool_calls (
+    id TEXT NOT NULL,
+    project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+    challenge_id TEXT NOT NULL,
+    phase TEXT NOT NULL,
+    tool_name TEXT NOT NULL,
+    target TEXT NOT NULL,
+    allowed INTEGER NOT NULL,
+    status TEXT NOT NULL,
+    summary TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    PRIMARY KEY (id, project_id),
+    FOREIGN KEY (challenge_id, project_id) REFERENCES challenge_runs(id, project_id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS flag_results (
+    id TEXT NOT NULL,
+    project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+    challenge_id TEXT NOT NULL,
+    accepted INTEGER NOT NULL,
+    flag TEXT,
+    pattern TEXT NOT NULL,
+    source TEXT,
+    evidence_excerpt TEXT,
+    start_offset INTEGER,
+    end_offset INTEGER,
+    created_at TEXT NOT NULL,
+    PRIMARY KEY (id, project_id),
+    FOREIGN KEY (challenge_id, project_id) REFERENCES challenge_runs(id, project_id) ON DELETE CASCADE
+);
 """
 
 
-def configure(path: Path) -> None:
+def configure(path: Path, *, force: bool = False) -> None:
     global _db_path
-    if _db_path is not None:
+    if _db_path is not None and not force:
         return
     _db_path = path
     _db_path.parent.mkdir(parents=True, exist_ok=True)
