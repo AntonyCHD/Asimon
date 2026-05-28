@@ -1,15 +1,70 @@
 from __future__ import annotations
 
 from contextlib import AbstractContextManager
+from dataclasses import dataclass
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from threading import Thread
 
 
+@dataclass(frozen=True)
+class DemoScenario:
+    id: str
+    title: str
+    goal: str
+    flag_path: str
+    pages: dict[str, tuple[str, str]]
+
+
+def demo_scenarios(flag_prefix: str = "flag") -> dict[str, DemoScenario]:
+    return {
+        "direct": DemoScenario(
+            id="direct",
+            title="Direct flag link",
+            goal="Follow the visible link and recover the flag",
+            flag_path="/flag",
+            pages={
+                "/": ("text/html", '<h1>Warmup</h1><a href="/flag">flag</a>'),
+                "/flag": ("text/plain", f"local smoke response: {flag_prefix}{{direct_flag_ok}}"),
+            },
+        ),
+        "robots": DemoScenario(
+            id="robots",
+            title="Robots disclosure",
+            goal="Inspect robots.txt and follow the disclosed admin path",
+            flag_path="/admin/flag",
+            pages={
+                "/": ("text/html", "<h1>Portal</h1><p>Indexing policy: /robots.txt</p>"),
+                "/robots.txt": ("text/plain", "User-agent: *\nDisallow: /admin/flag\n"),
+                "/admin/flag": ("text/plain", f"restricted panel: {flag_prefix}{{robots_disclosure_ok}}"),
+            },
+        ),
+        "source_hint": DemoScenario(
+            id="source_hint",
+            title="Source hint",
+            goal="Read the exposed source hint and request the configured flag path",
+            flag_path="/debug/flag",
+            pages={
+                "/": ("text/html", '<h1>Debug build</h1><a href="/source.txt">source</a>'),
+                "/source.txt": ("text/plain", "DEBUG=True\nFLAG_PATH=/debug/flag\n"),
+                "/debug/flag": ("text/plain", f"debug output: {flag_prefix}{{source_hint_ok}}"),
+            },
+        ),
+    }
+
+
 class DemoTarget(AbstractContextManager["DemoTarget"]):
-    def __init__(self, *, host: str = "127.0.0.1", port: int = 0, flag: str = "flag{local_smoke_ok}") -> None:
+    def __init__(
+        self,
+        *,
+        host: str = "127.0.0.1",
+        port: int = 0,
+        flag: str = "flag{local_smoke_ok}",
+        scenario: DemoScenario | None = None,
+    ) -> None:
         self.host = host
         self.port = port
         self.flag = flag
+        self.scenario = scenario
         self._server: ThreadingHTTPServer | None = None
         self._thread: Thread | None = None
 
@@ -22,14 +77,17 @@ class DemoTarget(AbstractContextManager["DemoTarget"]):
 
     def __enter__(self) -> "DemoTarget":
         flag = self.flag
+        pages = self.scenario.pages if self.scenario else {
+            "/": ("text/html", '<a href="/flag">flag</a>'),
+            "/flag": ("text/plain", f"local smoke response: {flag}"),
+        }
 
         class Handler(BaseHTTPRequestHandler):
             def do_GET(self) -> None:
-                if self.path == "/":
-                    self._send(200, "text/html", '<a href="/flag">flag</a>')
-                    return
-                if self.path == "/flag":
-                    self._send(200, "text/plain", f"local smoke response: {flag}")
+                path = self.path.split("?", 1)[0]
+                if path in pages:
+                    content_type, body = pages[path]
+                    self._send(200, content_type, body)
                     return
                 self._send(404, "text/plain", "not found")
 

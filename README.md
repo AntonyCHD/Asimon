@@ -106,7 +106,26 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify_local.ps1
 
 验证内容包括：`unittest`、`compileall`、`cairn ctf-smoke --writeup-path`，并检查导出的 writeup 是否包含 `flag{local_smoke_ok}` 与 `## cr001 解题 Writeup`。
 
-### 6.2 Web UI Challenge 面板
+### 6.2 内置多场景靶场验证
+
+当前内置 3 个可复现 Web CTF demo 场景，用于满足课程 MVP 的多题验收：
+
+| 场景 | 线索类型 | 预期路径 | Flag |
+| --- | --- | --- | --- |
+| `direct` | 首页可见链接 | `/` → `/flag` | `flag{direct_flag_ok}` |
+| `robots` | `robots.txt` 泄露 | `/` → `/robots.txt` → `/admin/flag` | `flag{robots_disclosure_ok}` |
+| `source_hint` | 暴露源码提示 | `/` → `/source.txt` → `/debug/flag` | `flag{source_hint_ok}` |
+
+运行完整场景集：
+
+```powershell
+cd "C:\Users\31982\Desktop\代码\网络空间安全综合实践※\asimon\asimon-agent"
+$env:PYTHONPATH='cairn/src'; python -m cairn.cli ctf-scenarios
+```
+
+演示前只看摘要可加 `--summary`，输出每个场景的访问路径与 flag。
+
+### 6.3 Web UI Challenge 面板
 
 项目详情页右侧面板新增 `CTF` 标签页，可创建 Challenge Run、查看授权 host、预算、Tool Call、Flag Result，并直接加载该 Challenge 的 Markdown writeup。该视图用于课程演示时把 API 侧的解题轨迹转化为可观察界面。
 

@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from cairn.ctf.smoke import run_local_smoke
+from cairn.ctf.smoke import run_all_demo_scenarios, run_local_smoke
 
 
 class LocalSmokeHarnessTests(unittest.TestCase):
@@ -19,6 +19,18 @@ class LocalSmokeHarnessTests(unittest.TestCase):
         self.assertIn("## cr001 解题 Writeup", result.writeup)
         self.assertIn("使用 `fetch_page` 访问 `/flag`", result.writeup)
         self.assertIn("`flag{local_smoke_ok}`", result.writeup)
+
+    def test_demo_scenario_set_covers_three_web_ctf_patterns(self) -> None:
+        results = run_all_demo_scenarios()
+
+        self.assertEqual([item.scenario_id for item in results], ["direct", "robots", "source_hint"])
+        self.assertEqual([item.flag for item in results], [
+            "flag{direct_flag_ok}",
+            "flag{robots_disclosure_ok}",
+            "flag{source_hint_ok}",
+        ])
+        self.assertEqual(results[1].visited_targets, ("/", "/robots.txt", "/admin/flag"))
+        self.assertEqual(results[2].visited_targets, ("/", "/source.txt", "/debug/flag"))
 
 
 if __name__ == "__main__":

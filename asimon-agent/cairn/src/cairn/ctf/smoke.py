@@ -6,7 +6,7 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
-from cairn.ctf.demo_target import DemoTarget
+from cairn.ctf.demo_target import DemoTarget, demo_scenarios
 from cairn.ctf.models import ChallengeBudget, ChallengeSpec
 from cairn.ctf.runner import SimpleOodaRunner
 from cairn.server import db
@@ -20,6 +20,8 @@ class SmokeResult:
     flag: str
     writeup: str
     target_url: str
+    scenario_id: str = "legacy"
+    visited_targets: tuple[str, ...] = ()
 
 
 def run_local_smoke(db_path: Path | None = None) -> SmokeResult:
@@ -29,6 +31,20 @@ def run_local_smoke(db_path: Path | None = None) -> SmokeResult:
         with tempfile.TemporaryDirectory() as tmp:
             return _run(Path(tmp) / "cairn-smoke.db")
     return _run(db_path)
+
+
+def run_demo_scenario(scenario_id: str, db_path: Path | None = None) -> SmokeResult:
+    scenarios = demo_scenarios()
+    if scenario_id not in scenarios:
+        raise RuntimeError(f"unknown demo scenario: {scenario_id}")
+    if db_path is None:
+        with tempfile.TemporaryDirectory() as tmp:
+            return _run_scenario(scenario_id, Path(tmp) / "cairn-scenario.db")
+    return _run_scenario(scenario_id, db_path)
+
+
+def run_all_demo_scenarios() -> list[SmokeResult]:
+    return [run_demo_scenario(scenario_id) for scenario_id in demo_scenarios()]
 
 
 def _run(db_path: Path) -> SmokeResult:
@@ -69,6 +85,51 @@ def _run(db_path: Path) -> SmokeResult:
             flag=result.flag or "",
             writeup=result.writeup,
             target_url=target_url,
+            visited_targets=result.visited_targets,
+        )
+
+
+def _run_scenario(scenario_id: str, db_path: Path) -> SmokeResult:
+    scenario = demo_scenarios()[scenario_id]
+    db.configure(db_path, force=True)
+    with DemoTarget(scenario=scenario) as target, TestClient(app) as client:
+        target_url = target.base_url
+        project = _post_json(
+            client,
+            "/projects",
+            {
+                "title": scenario.title,
+                "origin": f"Target is {target_url}",
+                "goal": scenario.goal,
+            },
+        )
+        project_id = project["project"]["id"]
+        challenge = _post_json(
+            client,
+            f"/projects/{project_id}/challenges",
+            {
+                "target_url": target_url,
+                "goal": scenario.goal,
+                "budget": {"max_rounds": 8, "max_tool_calls": 8, "max_seconds": 60},
+            },
+        )
+        challenge_id = challenge["id"]
+        spec = ChallengeSpec(
+            title=scenario.title,
+            target_url=target_url,
+            goal=scenario.goal,
+            budget=ChallengeBudget(max_rounds=8, max_tool_calls=8, max_seconds=60),
+        )
+
+        result = SimpleOodaRunner(client).run(project_id, challenge_id, spec)
+        return SmokeResult(
+            project_id=project_id,
+            challenge_id=challenge_id,
+            flag=result.flag or "",
+            writeup=result.writeup,
+            target_url=target_url,
+            scenario_id=scenario_id,
+            visited_targets=result.visited_targets,
         )
 
 
@@ -87,9 +148,11 @@ def main() -> None:
 def format_smoke_result(result: SmokeResult) -> str:
     return "\n".join(
         [
+            f"scenario={result.scenario_id}",
             f"project={result.project_id}",
             f"challenge={result.challenge_id}",
             f"target={result.target_url}",
+            f"visited={','.join(result.visited_targets)}",
             f"flag={result.flag}",
             result.writeup.rstrip(),
         ],

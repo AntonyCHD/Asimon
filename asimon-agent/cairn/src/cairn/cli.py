@@ -3,7 +3,8 @@ from pathlib import Path
 import click
 import uvicorn
 
-from cairn.ctf.smoke import format_smoke_result, run_local_smoke
+from cairn.ctf.demo_target import demo_scenarios
+from cairn.ctf.smoke import format_smoke_result, run_all_demo_scenarios, run_demo_scenario, run_local_smoke
 from cairn.server import db
 
 
@@ -93,6 +94,33 @@ def ctf_smoke(db_path: Path | None, writeup_path: Path | None):
         writeup_path.parent.mkdir(parents=True, exist_ok=True)
         writeup_path.write_text(result.writeup, encoding="utf-8")
     click.echo(format_smoke_result(result))
+
+
+@main.command("ctf-scenarios")
+@click.option(
+    "--scenario",
+    "scenario_id",
+    type=click.Choice(tuple(demo_scenarios().keys())),
+    default=None,
+    help="Run one demo scenario. Defaults to all scenarios.",
+)
+@click.option("--summary", is_flag=True, help="Print compact scenario results without writeups.")
+def ctf_scenarios(scenario_id: str | None, summary: bool):
+    """Run the built-in multi-scenario Web CTF validation set."""
+    try:
+        results = [run_demo_scenario(scenario_id)] if scenario_id else run_all_demo_scenarios()
+    except RuntimeError as exc:
+        raise click.ClickException(str(exc)) from exc
+
+    for index, result in enumerate(results):
+        if index:
+            click.echo("")
+        if summary:
+            click.echo(f"scenario={result.scenario_id}")
+            click.echo(f"visited={','.join(result.visited_targets)}")
+            click.echo(f"flag={result.flag}")
+        else:
+            click.echo(format_smoke_result(result))
 
 
 if __name__ == "__main__":

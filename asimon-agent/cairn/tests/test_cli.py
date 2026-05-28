@@ -28,11 +28,25 @@ class CliSmokeTests(unittest.TestCase):
             )
 
             self.assertEqual(result.exit_code, 0, result.output)
+            self.assertIn("scenario=legacy", result.output)
             self.assertIn("project=proj_001", result.output)
             self.assertIn("challenge=cr001", result.output)
             self.assertIn("flag=flag{local_smoke_ok}", result.output)
             self.assertTrue(writeup_path.exists())
             self.assertIn("## cr001 解题 Writeup", writeup_path.read_text(encoding="utf-8"))
+
+    def test_ctf_scenarios_command_runs_builtin_set(self) -> None:
+        runner = CliRunner()
+
+        result = runner.invoke(main, ["ctf-scenarios", "--summary"])
+
+        self.assertEqual(result.exit_code, 0, result.output)
+        self.assertIn("scenario=direct", result.output)
+        self.assertIn("flag=flag{direct_flag_ok}", result.output)
+        self.assertIn("scenario=robots", result.output)
+        self.assertIn("visited=/,/robots.txt,/admin/flag", result.output)
+        self.assertIn("scenario=source_hint", result.output)
+        self.assertIn("visited=/,/source.txt,/debug/flag", result.output)
 
 
 if __name__ == "__main__":

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 
 from fastapi.testclient import TestClient
@@ -16,6 +17,7 @@ class OodaRunResult:
     action_target: str
     flag: str | None
     writeup: str
+    visited_targets: tuple[str, ...] = ()
 
 
 class SimpleOodaRunner:
@@ -25,34 +27,93 @@ class SimpleOodaRunner:
         self.client = client
 
     def run(self, project_id: str, challenge_id: str, spec: ChallengeSpec) -> OodaRunResult:
-        observed = fetch_page(spec, "/")
-        self._record_tool_call(project_id, challenge_id, "observe", observed)
+        visited: list[str] = []
+        observed: FetchResult | None = None
+        action_target = "/"
+        flag: str | None = None
+        next_target = "/"
 
-        action_target = self._decide_next_target(observed)
-        acted = fetch_page(spec, action_target)
-        self._record_tool_call(project_id, challenge_id, "act", acted)
+        for step in range(spec.budget.max_tool_calls):
+            result = fetch_page(spec, next_target)
+            visited.append(result.target)
+            if observed is None:
+                observed = result
 
-        flag_result = self._post_json(
-            f"/projects/{project_id}/challenges/{challenge_id}/flag-results",
-            {"content": acted.body, "source": action_target},
-        )
+            phase = self._phase_for_step(step, result.target)
+            self._record_tool_call(project_id, challenge_id, phase, result)
+
+            flag_result = self._post_json(
+                f"/projects/{project_id}/challenges/{challenge_id}/flag-results",
+                {"content": result.body, "source": result.target},
+            )
+            if flag_result.get("accepted"):
+                action_target = result.target
+                flag = flag_result.get("flag")
+                break
+
+            decided = self._decide_next_target(result, tuple(visited))
+            if decided is None:
+                break
+            next_target = decided
+
         writeup_response = self.client.get(f"/projects/{project_id}/challenges/{challenge_id}/writeup")
         if writeup_response.status_code != 200:
             raise RuntimeError(f"GET writeup failed: {writeup_response.status_code} {writeup_response.text}")
+
+        if observed is None:
+            raise RuntimeError("runner did not execute any tool call")
 
         return OodaRunResult(
             project_id=project_id,
             challenge_id=challenge_id,
             observed_target=observed.target,
             action_target=action_target,
-            flag=flag_result.get("flag"),
+            flag=flag,
             writeup=writeup_response.text,
+            visited_targets=tuple(visited),
         )
 
-    def _decide_next_target(self, observed: FetchResult) -> str:
-        if 'href="/flag"' in observed.body or "href='/flag'" in observed.body:
-            return "/flag"
-        return "/flag"
+    def _phase_for_step(self, step: int, target: str) -> str:
+        if step == 0:
+            return "observe"
+        if target in {"/robots.txt", "/source.txt"}:
+            return "orient"
+        return "act"
+
+    def _decide_next_target(self, observed: FetchResult, visited: tuple[str, ...]) -> str | None:
+        candidates = [
+            *self._extract_href_targets(observed.body),
+            *self._extract_robots_targets(observed.body),
+            *self._extract_source_hint_targets(observed.body),
+        ]
+        if "robots.txt" in observed.body and "/robots.txt" not in candidates:
+            candidates.append("/robots.txt")
+        if not candidates and "/flag" not in visited:
+            candidates.append("/flag")
+
+        for candidate in candidates:
+            if candidate not in visited:
+                return candidate
+        return None
+
+    def _extract_href_targets(self, body: str) -> list[str]:
+        return [
+            target
+            for target in re.findall(r"""href=["']([^"']+)["']""", body, flags=re.IGNORECASE)
+            if target.startswith("/")
+        ]
+
+    def _extract_robots_targets(self, body: str) -> list[str]:
+        return [
+            target
+            for target in re.findall(r"^\s*Disallow:\s*(/\S+)", body, flags=re.IGNORECASE | re.MULTILINE)
+        ]
+
+    def _extract_source_hint_targets(self, body: str) -> list[str]:
+        return [
+            target
+            for target in re.findall(r"^\s*FLAG_PATH\s*=\s*(/\S+)", body, flags=re.IGNORECASE | re.MULTILINE)
+        ]
 
     def _record_tool_call(self, project_id: str, challenge_id: str, phase: str, result: FetchResult) -> None:
         self._post_json(
