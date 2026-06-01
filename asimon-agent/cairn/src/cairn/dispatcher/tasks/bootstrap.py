@@ -18,6 +18,7 @@ from cairn.dispatcher.tasks.common import (
     best_effort_release,
     cancel_reason,
     did_timeout,
+    project_challenge_timeout,
     project_allows_conclude_fallback,
     preview,
     run_healthcheck,
@@ -107,13 +108,14 @@ def run_bootstrap_task(
         execute = driver.build_execute(worker, prompt, session)
         session = execute.session
         execute_started = time.perf_counter()
+        execute_timeout = project_challenge_timeout(client, project.project.id, config.tasks.bootstrap.timeout)
         first = run_worker_process(
             container_manager,
             container_name,
             worker,
             execute.argv,
             phase="bootstrap",
-            timeout_seconds=config.tasks.bootstrap.timeout,
+            timeout_seconds=execute_timeout,
             lease=lease,
             cancellation=cancellation,
         )
@@ -125,6 +127,7 @@ def run_bootstrap_task(
             worker.name,
             "bootstrap",
             driver.extract_tool_events(first.stdout, first.stderr),
+            intent_id=intent.id,
         )
         cancelled = cancel_reason(first, cancellation)
         if cancelled is not None:
@@ -201,6 +204,8 @@ def run_bootstrap_task(
                     source="bootstrap",
                     phase_ms=execute_ms,
                     total_ms=int((time.perf_counter() - task_started) * 1000),
+                    ooda_phase=data.get("ooda_phase") or "reflect",
+                    ooda_cycle=data.get("ooda_cycle"),
                 )
             return _write_bootstrap_complete_result(
                 client,
@@ -209,6 +214,10 @@ def run_bootstrap_task(
                 worker.name,
                 data["fact_description"],
                 data["complete_description"],
+                fact_ooda_phase=data.get("ooda_phase") or "reflect",
+                fact_ooda_cycle=data.get("ooda_cycle"),
+                complete_ooda_phase=data.get("complete_ooda_phase") or "reflect",
+                complete_ooda_cycle=data.get("complete_ooda_cycle"),
                 source="bootstrap",
                 phase_ms=execute_ms,
                 total_ms=int((time.perf_counter() - task_started) * 1000),
@@ -337,6 +346,7 @@ def _try_conclude_fallback(
         worker.name,
         "bootstrap_conclude",
         driver.extract_tool_events(result.stdout, result.stderr),
+        intent_id=intent.id,
     )
     cancelled = cancel_reason(result, cancellation)
     if cancelled is not None:
@@ -379,7 +389,7 @@ def _try_conclude_fallback(
                 worker.name,
                 preview(str(conclude_data.get("complete"))),
             )
-        kind, fact_description = validate_bootstrap_conclude_payload(payload)
+        kind, fact_data = validate_bootstrap_conclude_payload(payload)
     except Exception as exc:
         LOG.warning(
             "bootstrap conclude parse failed project=%s intent=%s worker=%s error=%s conclude_ms=%s stdout_preview=%s stderr_preview=%s",
@@ -409,9 +419,11 @@ def _try_conclude_fallback(
         project.project.id,
         intent.id,
         worker.name,
-        fact_description,
+        fact_data["description"],
         source="bootstrap_conclude",
         phase_ms=conclude_ms,
+        ooda_phase=fact_data.get("ooda_phase") or "reflect",
+        ooda_cycle=fact_data.get("ooda_cycle"),
     )
 
 
@@ -441,6 +453,10 @@ def _write_bootstrap_complete_result(
     fact_description: str,
     complete_description: str,
     *,
+    fact_ooda_phase: str | None = "reflect",
+    fact_ooda_cycle: int | None = None,
+    complete_ooda_phase: str | None = "reflect",
+    complete_ooda_cycle: int | None = None,
     source: str,
     phase_ms: int,
     total_ms: int | None = None,
@@ -454,6 +470,8 @@ def _write_bootstrap_complete_result(
         source=source,
         phase_ms=phase_ms,
         total_ms=total_ms,
+        ooda_phase=fact_ooda_phase,
+        ooda_cycle=fact_ooda_cycle,
     )
     if conclude.status != "success":
         return "failed"
@@ -467,7 +485,14 @@ def _write_bootstrap_complete_result(
         )
         return "success"
 
-    response = client.complete(project_id, [conclude.fact_id], complete_description, worker_name)
+    response = client.complete_ooda(
+        project_id,
+        [conclude.fact_id],
+        complete_description,
+        worker_name,
+        ooda_phase=complete_ooda_phase,
+        ooda_cycle=complete_ooda_cycle,
+    )
     if response.status_code in (403, 409):
         LOG.info(
             "bootstrap complete deferred project=%s intent=%s worker=%s source=%s status=%s fact_id=%s",

@@ -4,6 +4,8 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator
 
+OodaPhase = Literal["observe", "orient", "decide", "act", "reflect"]
+
 
 class Settings(BaseModel):
     intent_timeout: int = Field(ge=5)
@@ -13,6 +15,8 @@ class Settings(BaseModel):
 class Fact(BaseModel):
     id: str
     description: str
+    ooda_phase: OodaPhase | None = None
+    ooda_cycle: int | None = Field(default=None, ge=1)
 
 
 class Intent(BaseModel):
@@ -22,6 +26,8 @@ class Intent(BaseModel):
     description: str
     creator: str
     worker: str | None = None
+    ooda_phase: OodaPhase | None = None
+    ooda_cycle: int | None = Field(default=None, ge=1)
     last_heartbeat_at: str | None = None
     created_at: str
     concluded_at: str | None = None
@@ -112,6 +118,8 @@ class CreateIntentRequest(BaseModel):
     description: str
     creator: str
     worker: str | None = None
+    ooda_phase: OodaPhase | None = None
+    ooda_cycle: int | None = Field(default=None, ge=1)
 
     model_config = {"populate_by_name": True}
 
@@ -165,6 +173,8 @@ class ReasonClaimRequest(BaseModel):
 class ConcludeRequest(BaseModel):
     worker: str
     description: str
+    ooda_phase: OodaPhase | None = None
+    ooda_cycle: int | None = Field(default=None, ge=1)
 
     @field_validator("worker", "description")
     @classmethod
@@ -179,6 +189,8 @@ class CompleteRequest(BaseModel):
     from_: list[str] = Field(alias="from", min_length=1)
     description: str
     worker: str
+    ooda_phase: OodaPhase | None = None
+    ooda_cycle: int | None = Field(default=None, ge=1)
 
     model_config = {"populate_by_name": True}
 
@@ -245,7 +257,7 @@ class ReopenResponse(BaseModel):
 class ChallengeBudgetModel(BaseModel):
     max_rounds: int = Field(default=8, gt=0)
     max_tool_calls: int = Field(default=40, gt=0)
-    max_seconds: int = Field(default=300, gt=0)
+    max_seconds: int = Field(default=120, gt=0)
 
 
 class ChallengeRun(BaseModel):
@@ -299,6 +311,7 @@ class ToolCall(BaseModel):
     id: str
     project_id: str
     challenge_id: str
+    intent_id: str | None = None
     phase: Literal["observe", "orient", "decide", "act", "reflect"]
     tool_name: str
     target: str
@@ -309,15 +322,18 @@ class ToolCall(BaseModel):
 
 
 class CreateToolCallRequest(BaseModel):
+    intent_id: str | None = None
     phase: Literal["observe", "orient", "decide", "act", "reflect"]
     tool_name: str
     target: str
     status: Literal["planned", "blocked", "success", "failed"]
     summary: str
 
-    @field_validator("tool_name", "target", "summary")
+    @field_validator("intent_id", "tool_name", "target", "summary")
     @classmethod
-    def validate_non_empty_text(cls, value: str) -> str:
+    def validate_non_empty_text(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
         text = value.strip()
         if not text:
             raise ValueError("must not be empty")

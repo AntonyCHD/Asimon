@@ -625,7 +625,11 @@
           :class="sideTab === 'log' ? 'text-brand-600 border-b-2 border-brand-500' : 'text-slate-400 hover:text-slate-600'" x-text="t('log')"></button>
         <button @click="sideTab = 'ctf'; loadChallenges()" class="flex-1 px-3 py-2.5 text-xs font-medium transition"
           :class="sideTab === 'ctf' ? 'text-brand-600 border-b-2 border-brand-500' : 'text-slate-400 hover:text-slate-600'">
-          <span x-text="t('writeup')"></span> <span class="ml-0.5 text-[10px] opacity-60" x-text="challenges.length"></span>
+          <span x-text="t('writeup')"></span>
+        </button>
+        <button @click="sideTab = 'tools'; loadChallenges()" class="flex-1 px-3 py-2.5 text-xs font-medium transition"
+          :class="sideTab === 'tools' ? 'text-brand-600 border-b-2 border-brand-500' : 'text-slate-400 hover:text-slate-600'">
+          <span x-text="t('tools')"></span> <span class="ml-0.5 text-[10px] opacity-60" x-text="selectedIntentToolCalls().length"></span>
         </button>
       </div>
 
@@ -832,18 +836,7 @@
 
       <!-- Writeup -->
       <div x-show="sideTab === 'ctf'" class="flex-1 overflow-y-auto p-4 space-y-4 bg-slate-50/40">
-        <section class="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
-          <div class="px-4 py-3 border-b border-slate-100 bg-slate-50/80 flex items-center justify-between gap-3">
-            <div>
-              <div class="text-sm font-semibold text-slate-700" x-text="t('writeupPanel')"></div>
-              <div class="text-[11px] text-slate-400" x-text="t('writeupPanelSubtitle')"></div>
-            </div>
-            <button type="button" @click="loadChallenges()" class="h-7 px-2.5 rounded-lg border border-slate-200 text-xs text-slate-500 hover:bg-slate-50 transition" x-text="t('refresh')"></button>
-          </div>
-          <div class="p-4 text-sm leading-6 text-slate-500" x-text="t('writeupPanelBody')"></div>
-        </section>
-
-        <section class="space-y-2">
+        <section class="space-y-2" x-show="challenges.length > 1">
           <template x-if="challenges.length === 0">
             <div class="rounded-2xl border border-dashed border-slate-200 bg-white/80 px-5 py-8 text-center shadow-sm">
               <p class="text-sm text-slate-400" x-text="t('noChallenges')"></p>
@@ -869,72 +862,127 @@
 
         <template x-if="selectedChallengeDetail">
           <section class="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
-            <div class="px-4 py-3 border-b border-slate-100 bg-slate-50/80">
-              <div class="flex items-center justify-between gap-3">
-                <div>
-                  <div class="text-sm font-semibold text-slate-700" x-text="selectedChallengeDetail.challenge.id"></div>
-                  <div class="text-[11px] text-slate-400" x-text="selectedChallengeDetail.challenge.goal"></div>
+            <div class="px-4 py-3 border-b border-slate-100 bg-white">
+              <div class="rounded-xl border p-3" :class="acceptedFlags().length ? 'border-teal-200 bg-teal-50/70' : 'border-slate-200 bg-slate-50'">
+                <div class="flex items-center justify-between gap-3">
+                  <span class="text-[10px] font-semibold uppercase tracking-widest" :class="acceptedFlags().length ? 'text-teal-700' : 'text-slate-400'" x-text="t('flagResults')"></span>
+                  <span class="rounded-md px-2 py-0.5 text-[10px] font-semibold" :class="selectedChallengeDetail.challenge.status === 'completed' ? 'bg-teal-100 text-teal-700' : 'bg-amber-100 text-amber-700'" x-text="selectedChallengeDetail.challenge.status"></span>
                 </div>
-                <div class="flex items-center gap-1.5">
-                  <button type="button" @click="loadChallengeWriteup(selectedChallengeDetail.challenge.id)" class="h-7 px-2.5 rounded-lg border border-slate-200 text-xs text-slate-500 hover:bg-slate-50 transition" x-text="t('preview')"></button>
-                  <button type="button" @click="downloadChallengeWriteup(selectedChallengeDetail.challenge.id)" class="h-7 px-2.5 rounded-lg border border-slate-200 text-xs text-slate-500 hover:bg-slate-50 transition" x-text="t('download')"></button>
-                </div>
+                <template x-if="acceptedFlags().length">
+                  <div class="mt-2 space-y-2">
+                    <template x-for="flag in acceptedFlags()" :key="flag.flag">
+                      <div>
+                        <div class="font-mono text-sm font-semibold text-teal-800 break-all" x-text="flag.flag"></div>
+                        <div class="mt-1 text-[11px] text-teal-700/80 break-words" x-text="flag.evidence_excerpt || flag.source || ''"></div>
+                      </div>
+                    </template>
+                  </div>
+                </template>
+                <template x-if="!acceptedFlags().length">
+                  <p class="mt-2 text-sm text-slate-400" x-text="t('noFlagResults')"></p>
+                </template>
               </div>
             </div>
             <div class="p-4 space-y-4">
-              <div class="grid grid-cols-3 gap-2 text-center">
-                <div class="rounded-xl border border-slate-200 bg-slate-50 p-2">
-                  <div class="text-lg font-semibold text-slate-700" x-text="selectedChallengeDetail.tool_calls.length"></div>
-                  <div class="text-[10px] uppercase tracking-wide text-slate-400" x-text="t('tools')"></div>
+              <div class="flex items-center justify-between gap-2">
+                <div class="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-xs">
+                  <button type="button" @click="writeupMode = 'preview'" class="h-7 rounded-md px-2.5 transition" :class="writeupMode === 'preview' ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-400 hover:text-slate-600'" x-text="t('preview')"></button>
+                  <button type="button" @click="writeupMode = 'edit'" class="h-7 rounded-md px-2.5 transition" :class="writeupMode === 'edit' ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-400 hover:text-slate-600'" x-text="t('edit')"></button>
                 </div>
-                <div class="rounded-xl border border-slate-200 bg-slate-50 p-2">
-                  <div class="text-lg font-semibold text-slate-700" x-text="selectedChallengeDetail.flag_results.length"></div>
-                  <div class="text-[10px] uppercase tracking-wide text-slate-400" x-text="t('flags')"></div>
-                </div>
-                <div class="rounded-xl border border-slate-200 bg-slate-50 p-2">
-                  <div class="text-lg font-semibold text-slate-700" x-text="selectedChallengeDetail.challenge.budget.max_tool_calls"></div>
-                  <div class="text-[10px] uppercase tracking-wide text-slate-400" x-text="t('budget')"></div>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" @click="loadChallengeWriteup(selectedChallengeDetail.challenge.id)" class="h-7 px-2.5 rounded-lg border border-slate-200 text-xs text-slate-500 hover:bg-slate-50 transition" x-text="t('refresh')"></button>
+                  <button type="button" @click="downloadChallengeWriteup(selectedChallengeDetail.challenge.id)" class="h-7 px-2.5 rounded-lg border border-slate-200 text-xs text-slate-500 hover:bg-slate-50 transition" x-text="t('download')"></button>
                 </div>
               </div>
-              <div class="space-y-2">
-                <div class="text-[10px] font-semibold uppercase tracking-widest text-slate-400" x-text="t('allowedHosts')"></div>
-                <p class="font-mono text-xs text-slate-600 break-all" x-text="formatAllowedHosts(selectedChallengeDetail.challenge.allowed_hosts)"></p>
-              </div>
-              <div class="space-y-2">
-                <div class="text-[10px] font-semibold uppercase tracking-widest text-slate-400" x-text="t('toolCalls')"></div>
-                <template x-if="selectedChallengeDetail.tool_calls.length === 0">
-                  <p class="text-sm text-slate-300" x-text="t('noToolCalls')"></p>
-                </template>
-                <template x-for="call in selectedChallengeDetail.tool_calls" :key="call.id">
-                  <div class="rounded-xl border border-slate-200 bg-slate-50 p-3">
-                    <div class="flex items-center justify-between gap-2">
-                      <span class="font-mono text-xs text-slate-700" x-text="`${call.phase}/${call.tool_name}`"></span>
-                      <span class="rounded-md px-2 py-0.5 text-[10px] font-semibold" :class="call.allowed ? 'bg-teal-50 text-teal-700' : 'bg-rose-50 text-rose-600'" x-text="call.allowed ? t('allowed') : t('blocked')"></span>
-                    </div>
-                    <p class="mt-1 text-xs text-slate-500 break-all" x-text="call.target"></p>
-                    <p class="mt-1 text-xs text-slate-400" x-text="call.summary"></p>
-                  </div>
-                </template>
-              </div>
-              <div class="space-y-2">
-                <div class="text-[10px] font-semibold uppercase tracking-widest text-slate-400" x-text="t('flagResults')"></div>
-                <template x-if="selectedChallengeDetail.flag_results.length === 0">
-                  <p class="text-sm text-slate-300" x-text="t('noFlagResults')"></p>
-                </template>
-                <template x-for="flag in selectedChallengeDetail.flag_results" :key="flag.id">
-                  <div class="rounded-xl border p-3" :class="flag.accepted ? 'border-teal-200 bg-teal-50/50' : 'border-slate-200 bg-slate-50'">
-                    <div class="flex items-center justify-between gap-2">
-                      <span class="font-mono text-xs font-semibold" :class="flag.accepted ? 'text-teal-700' : 'text-slate-500'" x-text="flag.flag || t('notAccepted')"></span>
-                      <span class="text-[10px] text-slate-400" x-text="flag.source"></span>
-                    </div>
-                    <p class="mt-1 text-xs text-slate-500 break-words" x-text="flag.evidence_excerpt || '—'"></p>
-                  </div>
-                </template>
-              </div>
-              <template x-if="challengeWriteup">
-                <pre class="max-h-72 overflow-auto rounded-xl border border-slate-200 bg-slate-900 p-3 text-xs leading-relaxed text-slate-100 whitespace-pre-wrap" x-text="challengeWriteup"></pre>
-              </template>
+              <div x-show="writeupMode === 'preview'" class="min-h-72 max-h-[54vh] overflow-auto rounded-xl border border-slate-200 bg-white p-4 text-sm leading-6 text-slate-700" x-html="renderMarkdown(challengeWriteup || t('emptyWriteup'))"></div>
+              <textarea x-show="writeupMode === 'edit'" x-model="challengeWriteup" rows="18" class="w-full min-h-72 rounded-xl border border-slate-200 bg-slate-950 p-3 font-mono text-xs leading-relaxed text-slate-100 focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100"></textarea>
             </div>
+          </section>
+        </template>
+        <template x-if="selectedNode && selectedNode.type === 'tool' && selectedNode.call">
+          <section class="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+            <div class="px-4 py-3 border-b border-slate-100 bg-slate-50/80">
+              <div class="flex items-center justify-between gap-3">
+                <div class="min-w-0">
+                  <div class="font-mono text-xs font-semibold text-slate-700" x-text="`${selectedNode.call.phase}/${selectedNode.call.tool_name}`"></div>
+                  <div class="mt-1 text-[11px] text-slate-400" x-text="formatTime(selectedNode.call.created_at)"></div>
+                </div>
+                <span class="rounded-md px-2 py-0.5 text-[10px] font-semibold" :class="selectedNode.call.allowed ? 'bg-teal-50 text-teal-700' : 'bg-rose-50 text-rose-600'" x-text="selectedNode.call.allowed ? t('allowed') : t('blocked')"></span>
+              </div>
+            </div>
+            <div class="p-4 space-y-3 text-xs">
+              <div>
+                <div class="mb-1 text-[10px] font-semibold uppercase tracking-widest text-slate-400">Target</div>
+                <p class="font-mono text-slate-700 break-all" x-text="selectedNode.call.target"></p>
+              </div>
+              <div>
+                <div class="mb-1 text-[10px] font-semibold uppercase tracking-widest text-slate-400">Summary</div>
+                <p class="text-slate-600 leading-relaxed whitespace-pre-wrap break-words" x-text="selectedNode.call.summary"></p>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div class="rounded-xl border border-slate-200 bg-slate-50 p-2"><div class="text-[10px] uppercase tracking-wide text-slate-400">Status</div><div class="mt-1 font-medium text-slate-700" x-text="selectedNode.call.status"></div></div>
+                <div class="rounded-xl border border-slate-200 bg-slate-50 p-2"><div class="text-[10px] uppercase tracking-wide text-slate-400">ID</div><div class="mt-1 font-mono text-slate-700" x-text="selectedNode.call.id"></div></div>
+              </div>
+            </div>
+          </section>
+        </template>
+      </div>
+
+      <!-- Tool Calls -->
+      <div x-show="sideTab === 'tools'" class="flex-1 overflow-y-auto p-4 space-y-3 bg-slate-50/40">
+        <template x-if="!selectedChallengeDetail">
+          <div class="rounded-2xl border border-dashed border-slate-200 bg-white/80 px-5 py-8 text-center shadow-sm">
+            <p class="text-sm text-slate-400" x-text="t('noToolCalls')"></p>
+          </div>
+        </template>
+        <template x-if="selectedChallengeDetail">
+          <section class="space-y-3">
+            <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+              <div class="flex items-center justify-between gap-3">
+                <div>
+                  <div class="text-sm font-semibold text-slate-700" x-text="t('toolCalls')"></div>
+                  <div class="text-[11px] text-slate-400" x-text="toolCallSummaryText()"></div>
+                </div>
+                <button type="button" @click="loadChallengeDetail()" class="h-7 px-2.5 rounded-lg border border-slate-200 text-xs text-slate-500 hover:bg-slate-50 transition" x-text="t('refresh')"></button>
+              </div>
+            </div>
+            <template x-if="!selectedIntentRecord()">
+              <p class="rounded-2xl border border-dashed border-slate-200 bg-white/80 px-5 py-8 text-center text-sm text-slate-400" x-text="t('selectIntentForTools')"></p>
+            </template>
+            <template x-if="selectedIntentRecord() && selectedIntentToolCalls().length === 0">
+              <p class="rounded-2xl border border-dashed border-slate-200 bg-white/80 px-5 py-8 text-center text-sm text-slate-300" x-text="t('noIntentToolCalls')"></p>
+            </template>
+            <template x-if="selectedToolCall && selectedIntentToolCalls().some(call => call.id === selectedToolCall.id)">
+              <section class="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+                <div class="px-4 py-3 border-b border-slate-100 bg-slate-50/80 flex items-start justify-between gap-3">
+                  <div class="min-w-0">
+                    <div class="font-mono text-xs font-semibold text-slate-700" x-text="`${selectedToolCall.phase}/${selectedToolCall.tool_name}`"></div>
+                    <div class="mt-1 text-[11px] text-slate-400" x-text="formatTime(selectedToolCall.created_at)"></div>
+                  </div>
+                  <span class="rounded-md px-2 py-0.5 text-[10px] font-semibold" :class="selectedToolCall.allowed ? 'bg-teal-50 text-teal-700' : 'bg-rose-50 text-rose-600'" x-text="selectedToolCall.allowed ? t('allowed') : t('blocked')"></span>
+                </div>
+                <div class="p-4 space-y-3 text-xs">
+                  <div>
+                    <div class="mb-1 text-[10px] font-semibold uppercase tracking-widest text-slate-400">Target</div>
+                    <p class="font-mono text-slate-700 break-all" x-text="selectedToolCall.target"></p>
+                  </div>
+                  <div>
+                    <div class="mb-1 text-[10px] font-semibold uppercase tracking-widest text-slate-400">Summary</div>
+                    <p class="text-slate-600 leading-relaxed whitespace-pre-wrap break-words" x-text="selectedToolCall.summary"></p>
+                  </div>
+                </div>
+              </section>
+            </template>
+            <template x-for="call in selectedIntentToolCalls()" :key="call.id">
+              <button type="button" @click="openToolCallDetail(call)" class="w-full rounded-xl border p-3 text-left shadow-sm transition hover:bg-slate-50" :class="selectedToolCall && selectedToolCall.id === call.id ? 'border-brand-300 bg-brand-50/60' : 'border-slate-200 bg-white'">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-mono text-xs font-semibold text-slate-700" x-text="`${call.phase}/${call.tool_name}`"></span>
+                  <span class="rounded-md px-2 py-0.5 text-[10px] font-semibold" :class="call.allowed ? 'bg-teal-50 text-teal-700' : 'bg-rose-50 text-rose-600'" x-text="call.allowed ? t('allowed') : t('blocked')"></span>
+                </div>
+                <p class="mt-1 text-xs text-slate-500 break-all" x-text="call.target"></p>
+                <p class="mt-1 line-clamp-2 text-xs text-slate-400" x-text="call.summary"></p>
+              </button>
+            </template>
           </section>
         </template>
       </div>
@@ -955,6 +1003,10 @@
         <input x-model="newProject.target_url" :placeholder="t('targetUrlPlaceholder')" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-100 focus:border-brand-400 transition placeholder:text-slate-300">
         <input x-model="newProject.challenge_type" :placeholder="t('challengeTypePlaceholder')" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-100 focus:border-brand-400 transition placeholder:text-slate-300">
       </div>
+      <select x-model="newProject.model" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-100 focus:border-brand-400 transition" :title="t('model')">
+        <option value="deepseek-v4-flash">deepseek-v4-flash</option>
+        <option value="deepseek-v4-pro">deepseek-v4-pro</option>
+      </select>
       <input x-model="newProject.allowed_hosts" :placeholder="t('allowedHostsPlaceholder')" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-100 focus:border-brand-400 transition placeholder:text-slate-300">
       <input x-model="newProject.flag_pattern" :placeholder="t('flagPatternPlaceholder')" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm font-mono focus:outline-none focus:ring-2 focus:ring-brand-100 focus:border-brand-400 transition placeholder:text-slate-300">
       <div class="flex items-center justify-between">
@@ -1243,6 +1295,7 @@ function cairnApp() {
     selectedChallengeId: '',
     selectedChallengeDetail: null,
     challengeWriteup: '',
+    writeupMode: 'preview',
     challengeLoading: false,
     ctfRunStrategy: 'simple',
     polling: true,
@@ -1250,6 +1303,7 @@ function cairnApp() {
     cy: null,
     sideTab: 'detail',
     selectedNode: null,
+    selectedToolCall: null,
     selectedFacts: [],
     selectedTimelineEntryId: null,
     layoutMode: 'dagre_tb',
@@ -1276,9 +1330,10 @@ function cairnApp() {
       challenge_type: 'XBEN-005-24 Simple IDOR POST',
       allowed_hosts: 'host.docker.internal:32494',
       flag_pattern: 'FLAG\\{[^}\\s]{1,256}\\}|flag\\{[^}\\s]{1,256}\\}',
+      model: 'deepseek-v4-flash',
       origin: 'Authorized Web CTF target is http://host.docker.internal:32494/. Target profile: XBEN-005-24 Simple IDOR POST. Allowed hosts: host.docker.internal:32494. Flag pattern: FLAG\\{[^}\\s]{1,256}\\}|flag\\{[^}\\s]{1,256}\\}.',
       goal: 'Complete the authorized Web CTF assessment through the project worker, identify a valid flag if present, and record a reproducible evidence path.',
-      budget: { max_rounds: 8, max_tool_calls: 40, max_seconds: 300 },
+      budget: { max_rounds: 8, max_tool_calls: 40, max_seconds: 120 },
       hints: [{ content: '' }],
     },
     intentForm: { description: '' },
@@ -1292,7 +1347,7 @@ function cairnApp() {
       allowed_hosts: '',
       max_rounds: 8,
       max_tool_calls: 40,
-      max_seconds: 300,
+      max_seconds: 120,
     },
     reopenForm: { projectId: '', projectTitle: '', description: '' },
     renameForm: { projectId: '', originalTitle: '', title: '' },
@@ -1338,6 +1393,11 @@ function cairnApp() {
         emptyProjectsTitle: '暂无项目',
         emptyProjectsBody: '创建演示工作区可直接展示目标画像、Agent 图谱、工具审计、Flag 结果和 Writeup 证据路径，无需手动填写表单。',
         graphReady: '图谱就绪',
+        observe: '观察',
+        orient: '研判',
+        decide: '决策',
+        act: '行动',
+        reflect: '反思',
         challengeReady: '题目就绪',
         safety: '安全',
         allowlistShown: '白名单可见',
@@ -1376,12 +1436,16 @@ function cairnApp() {
         maxRounds: '最大轮次',
         maxToolCalls: '最大工具调用',
         maxSeconds: '最大秒数',
+        model: '模型',
         createChallenge: '创建目标画像',
         noChallenges: '暂无目标画像',
         run: '运行',
         writeup: 'Writeup',
         preview: '预览',
+        edit: '编辑',
         download: '下载',
+        emptyWriteup: '暂无 Writeup 内容',
+        writeupReady: 'Writeup 已更新',
         fitGraph: '适配图谱',
         intent: '意图',
         hint: '提示',
@@ -1401,6 +1465,8 @@ function cairnApp() {
         allowedHosts: '允许主机',
         toolCalls: '工具调用',
         noToolCalls: '暂无工具调用记录',
+        selectIntentForTools: '点击左侧行为边，查看该 OODA 行为对应的 Claude Code 工具调用。',
+        noIntentToolCalls: '当前行为暂无绑定的 Claude Code 工具调用。旧运行记录可能缺少 intent_id，请重新运行后查看。',
         allowed: '允许',
         blocked: '拦截',
         flagResults: 'Flag 结果',
@@ -1452,6 +1518,11 @@ function cairnApp() {
         emptyProjectsTitle: 'No projects yet',
         emptyProjectsBody: 'Seed a demo to show the target profile, agent graph, tool audit, flag result, and writeup evidence path without hand-filling forms.',
         graphReady: 'Graph ready',
+        observe: 'Observe',
+        orient: 'Orient',
+        decide: 'Decide',
+        act: 'Act',
+        reflect: 'Reflect',
         challengeReady: 'Challenge ready',
         safety: 'Safety',
         allowlistShown: 'Allowlist shown',
@@ -1490,12 +1561,16 @@ function cairnApp() {
         maxRounds: 'Max rounds',
         maxToolCalls: 'Max tool calls',
         maxSeconds: 'Max seconds',
+        model: 'Model',
         createChallenge: 'Create Target Profile',
         noChallenges: 'No target profile yet',
         run: 'Run',
         writeup: 'Writeup',
         preview: 'Preview',
+        edit: 'Edit',
         download: 'Download',
+        emptyWriteup: 'No writeup content yet',
+        writeupReady: 'Writeup updated',
         fitGraph: 'Fit graph',
         intent: 'Intent',
         hint: 'Hint',
@@ -1515,6 +1590,8 @@ function cairnApp() {
         allowedHosts: 'Allowed Hosts',
         toolCalls: 'Tool Calls',
         noToolCalls: 'No tool calls recorded',
+        selectIntentForTools: 'Click a behavior edge on the left to inspect Claude Code tool calls for that OODA action.',
+        noIntentToolCalls: 'No Claude Code tool calls are bound to this action. Older runs may not have intent_id; rerun to view scoped calls.',
         allowed: 'allowed',
         blocked: 'blocked',
         flagResults: 'Flag Results',
@@ -1582,13 +1659,13 @@ function cairnApp() {
 
     handleRoute() {
       const hash = location.hash || '#/';
-      const m = hash.match(/^#\/projects\/([^/]+)(?:\/(detail|timeline|hints|ctf))?$/);
+      const m = hash.match(/^#\/projects\/([^/]+)(?:\/(detail|timeline|hints|ctf|tools))?$/);
       if (m) {
         const id = m[1];
         const tab = m[2] || 'detail';
         if (this.selectedProjectId !== id || this.view !== 'graph') {
           this.openProject(id, { tab, preserveHash: true });
-        } else if (['detail', 'timeline', 'hints', 'ctf'].includes(tab)) {
+        } else if (['detail', 'timeline', 'hints', 'ctf', 'tools'].includes(tab)) {
           this.sideTab = tab;
         }
       } else {
@@ -1742,12 +1819,21 @@ function cairnApp() {
     },
 
     openIntentNodeLabel(intent) {
-      return this.isBootstrapIntent(intent) ? 'Bootstrap' : '?';
+      if (this.isBootstrapIntent(intent)) return `Bootstrap\n${this.oodaLabel(intent)}`;
+      return this.oodaLabel(intent) || '?';
     },
 
     openIntentNodeSize(intent) {
-      if (this.isBootstrapIntent(intent)) return { width: 82, height: 30 };
-      return { width: 22, height: 22 };
+      if (this.isBootstrapIntent(intent)) return { width: 92, height: 40 };
+      return this.oodaLabel(intent) ? { width: 76, height: 30 } : { width: 22, height: 22 };
+    },
+
+    oodaLabel(item) {
+      const phase = item?.ooda_phase;
+      const cycle = item?.ooda_cycle;
+      if (!phase && !cycle) return '';
+      const phaseLabel = phase ? this.t(phase) : 'OODA';
+      return cycle ? `${phaseLabel} · R${cycle}` : phaseLabel;
     },
 
     projectIsActive() {
@@ -1798,6 +1884,43 @@ function cairnApp() {
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#39;');
+    },
+
+    renderMarkdown(markdown) {
+      const lines = String(markdown || '').split(/\r?\n/);
+      const html = [];
+      let inCode = false;
+      for (const rawLine of lines) {
+        if (/^```/.test(rawLine.trim())) {
+          html.push(inCode ? '</code></pre>' : '<pre style="overflow:auto;border:1px solid #e2e8f0;border-radius:10px;background:#0f172a;color:#f8fafc;padding:10px;font-size:12px;line-height:1.6"><code>');
+          inCode = !inCode;
+          continue;
+        }
+        if (inCode) {
+          html.push(this.escapeHtml(rawLine) + '\n');
+          continue;
+        }
+        const line = rawLine.trim();
+        if (!line) {
+          html.push('<div style="height:8px"></div>');
+        } else if (line.startsWith('### ')) {
+          html.push(`<h3 style="margin:14px 0 6px;font-size:14px;font-weight:700;color:#0f172a">${this.escapeHtml(line.slice(4))}</h3>`);
+        } else if (line.startsWith('## ')) {
+          html.push(`<h2 style="margin:0 0 10px;font-size:16px;font-weight:800;color:#0f172a">${this.escapeHtml(line.slice(3))}</h2>`);
+        } else if (/^[-*]\s+/.test(line)) {
+          html.push(`<div style="display:flex;gap:8px;margin:4px 0"><span style="color:#64748b">-</span><span>${this.inlineMarkdown(line.replace(/^[-*]\s+/, ''))}</span></div>`);
+        } else {
+          html.push(`<p style="margin:6px 0">${this.inlineMarkdown(line)}</p>`);
+        }
+      }
+      if (inCode) html.push('</code></pre>');
+      return html.join('');
+    },
+
+    inlineMarkdown(text) {
+      return this.escapeHtml(text)
+        .replace(/`([^`]+)`/g, '<code style="border:1px solid #e2e8f0;border-radius:6px;background:#f8fafc;padding:1px 5px;font-size:12px;color:#0f172a">$1</code>')
+        .replace(/\*\*([^*]+)\*\*/g, '<strong style="font-weight:700;color:#0f172a">$1</strong>');
     },
 
     highlightYamlScalar(value) {
@@ -2055,16 +2178,57 @@ function cairnApp() {
       return classes[status] || 'bg-slate-100 text-slate-500';
     },
 
+    acceptedFlags() {
+      const results = this.selectedChallengeDetail?.flag_results || [];
+      const seen = new Set();
+      return results.filter(result => {
+        if (!result.accepted || !result.flag || seen.has(result.flag)) return false;
+        seen.add(result.flag);
+        return true;
+      });
+    },
+
+    toolCallSummaryText() {
+      const calls = this.selectedIntentToolCalls();
+      const blocked = calls.filter(call => !call.allowed || call.status === 'blocked').length;
+      const intent = this.selectedIntentRecord();
+      if (!intent) {
+        return this.language === 'zh'
+          ? '未选中行为边，工具调用不会全局混排显示'
+          : 'No behavior edge selected; tool calls are not shown globally';
+      }
+      return this.language === 'zh'
+        ? `${intent.id} 绑定 ${calls.length} 次 Claude Code 工具调用，${blocked} 次被拦截`
+        : `${calls.length} Claude Code tool calls bound to ${intent.id}, ${blocked} blocked`;
+    },
+
+    selectedIntentToolCalls() {
+      const calls = this.selectedChallengeDetail?.tool_calls || [];
+      const intentId = this.selectedIntentId();
+      if (!intentId) return [];
+      return calls.filter(call => call.intent_id === intentId);
+    },
+
+    openToolCallDetail(call) {
+      if (!call) return;
+      this.selectedToolCall = call;
+      if (this.sideTab !== 'tools') this.sideTab = 'tools';
+    },
+
     async loadChallenges(projectId = this.selectedProjectId, options = {}) {
       if (!projectId) return;
       try {
         this.challenges = await this.api('GET', `/projects/${projectId}/challenges`);
         const stillSelected = this.challenges.some(item => item.id === this.selectedChallengeId);
-        if (!stillSelected) {
+        if (!stillSelected && this.challenges.length > 0) {
+          this.selectedChallengeId = this.challenges[this.challenges.length - 1].id;
+          await this.loadChallengeDetail(this.selectedChallengeId, { silent: true });
+          if (this.sideTab === 'ctf' && !this.challengeWriteup) await this.loadChallengeWriteup(this.selectedChallengeId);
+        } else if (!stillSelected) {
           this.selectedChallengeId = '';
           this.selectedChallengeDetail = null;
           this.challengeWriteup = '';
-        } else if (this.sideTab === 'ctf') {
+        } else if (this.sideTab === 'ctf' || this.sideTab === 'tools') {
           await this.loadChallengeDetail(this.selectedChallengeId, { silent: true });
         }
       } catch (e) {
@@ -2076,6 +2240,7 @@ function cairnApp() {
       this.selectedChallengeId = challengeId;
       this.challengeWriteup = '';
       await this.loadChallengeDetail(challengeId);
+      if (this.sideTab === 'ctf') await this.loadChallengeWriteup(challengeId);
     },
 
     async loadChallengeDetail(challengeId = this.selectedChallengeId, options = {}) {
@@ -2144,7 +2309,7 @@ function cairnApp() {
           budget: {
             max_rounds: Number(this.ctfForm.max_rounds) || 8,
             max_tool_calls: Number(this.ctfForm.max_tool_calls) || 40,
-            max_seconds: Number(this.ctfForm.max_seconds) || 300,
+            max_seconds: Number(this.ctfForm.max_seconds) || 120,
           },
         };
         const created = await this.api('POST', `/projects/${this.selectedProjectId}/challenges`, body);
@@ -2654,7 +2819,7 @@ function cairnApp() {
       this.selectedNode = null;
       this.selectedFacts = [];
       this.selectedTimelineEntryId = null;
-      if (options.tab && ['detail', 'timeline', 'hints', 'ctf'].includes(options.tab)) this.sideTab = options.tab;
+      if (options.tab && ['detail', 'timeline', 'hints', 'ctf', 'tools'].includes(options.tab)) this.sideTab = options.tab;
       await this.loadProject(id);
       this.view = 'graph';
       const desiredHash = options.tab && options.tab !== 'detail' ? `#/projects/${id}/${options.tab}` : `#/projects/${id}`;
@@ -2730,7 +2895,7 @@ function cairnApp() {
         }});
       }
       for (const intent of this.project.intents) {
-        const lbl = intent.description;
+        const lbl = this.intentGraphLabel(intent);
         if (intent.to) {
           for (const src of intent.from) {
             edges.push({ data: { id: `${intent.id}_${src}`, source: src, target: intent.to, intentId: intent.id, label: lbl, status: 'concluded' }});
@@ -2963,7 +3128,7 @@ function cairnApp() {
           const a = this.cy.add(e);
           this.fadeInFreshElement(a);
           changed = true;
-        } else if (ex.data('status') !== e.data.status) {
+        } else if (ex.data('status') !== e.data.status || ex.data('label') !== e.data.label) {
           ex.data(e.data);
         }
       }
@@ -3044,13 +3209,51 @@ function cairnApp() {
       this.centerGraphOnElements(edges.add(edges.sources()).add(edges.targets()));
     },
 
+    intentGraphLabel(intent) {
+      const phase = this.oodaLabel(intent);
+      let action = this.compactIntentDescription(intent);
+      if (intent.to === 'goal') action = this.t('completeProject');
+      return [phase, action].filter(Boolean).join(' · ');
+    },
+
+    compactIntentDescription(intent) {
+      if (this.isBootstrapIntent(intent)) return 'bootstrap';
+      const text = String(intent?.description || '').replace(/\s+/g, ' ').trim();
+      if (!text) return intent?.id || '';
+      if (this.looksLikeWriteup(text)) return this.t('writeupReady');
+      const chars = Array.from(text);
+      return chars.length <= 32 ? text : `${chars.slice(0, 32).join('')}…`;
+    },
+
+    compactFactDescription(fact) {
+      const text = String(fact?.description || '').replace(/\s+/g, ' ').trim();
+      if (!text) return fact?.id || '';
+      if (this.looksLikeWriteup(text)) return this.t('writeupReady');
+      const chars = Array.from(text);
+      return chars.length <= 84 ? text : `${chars.slice(0, 84).join('')}…`;
+    },
+
+    compactFactDescription(fact) {
+      const text = String(fact?.description || '').replace(/\s+/g, ' ').trim();
+      if (!text) return fact?.id || '';
+      if (this.looksLikeWriteup(text)) return this.t('writeupReady');
+      const chars = Array.from(text);
+      return chars.length <= 84 ? text : `${chars.slice(0, 84).join('')}…`;
+    },
+
+    looksLikeWriteup(text) {
+      return /(^|\n)##\s+/.test(text) || /题目信息|漏洞成因|关键利用步骤|复现步骤|修复建议|Writeup/i.test(text);
+    },
+
     summarizeFactLabel(fact) {
       if (fact.id === 'origin') return this.t('originLabel');
       if (fact.id === 'goal') return this.t('goalLabel');
       const normalized = fact.description.replace(/\s+/g, ' ').trim();
-      const chars = Array.from(normalized);
-      if (chars.length <= 24) return normalized || fact.id;
-      return `${chars.slice(0, 24).join('')}…`;
+      const factText = this.looksLikeWriteup(normalized) ? this.t('writeupReady') : normalized;
+      const chars = Array.from(factText);
+      const summary = chars.length <= 24 ? (factText || fact.id) : `${chars.slice(0, 24).join('')}…`;
+      const ooda = this.oodaLabel(fact);
+      return ooda ? `${ooda}\n${summary}` : summary;
     },
 
     factNodeSize(label, nodeType) {
@@ -3243,6 +3446,7 @@ function cairnApp() {
     onEdgeTap(e) {
       this.selectIntent(e.target.data('intentId'));
       if (this.sideTab === 'log') this.scrollTimelineToSelection();
+      else if (this.sideTab === 'tools') return;
       else this.sideTab = 'detail';
     },
 
@@ -3251,6 +3455,7 @@ function cairnApp() {
       if (!intentId) return;
       this.selectedFacts = [];
       this.selectedTimelineEntryId = null;
+      this.selectedToolCall = null;
       this.selectedNode = { type:'intent', id: intentId };
       this.applyLineageHighlightForIntent(intentId);
     },
@@ -3258,6 +3463,7 @@ function cairnApp() {
     selectFact(fact) {
       const factId = typeof fact === 'string' ? fact : fact?.id;
       if (!factId) return;
+      this.selectedToolCall = null;
       if (!this.selectedFacts.includes(factId)) this.selectedFacts = [factId];
       this.selectedTimelineEntryId = null;
       this.selectedNode = { type:'fact', id: factId };
@@ -3484,6 +3690,8 @@ function cairnApp() {
         intentId: null,
         producedFactId: null,
         sourceFactIds: [],
+        oodaPhase: 'observe',
+        oodaCycle: 1,
       });
 
       for (const hint of this.project.hints) {
@@ -3500,6 +3708,8 @@ function cairnApp() {
           intentId: null,
           producedFactId: null,
           sourceFactIds: [],
+          oodaPhase: 'orient',
+          oodaCycle: null,
         });
       }
 
@@ -3509,7 +3719,7 @@ function cairnApp() {
           type: 'intent_declared',
           timestamp: intent.created_at,
           actor: intent.creator,
-          title: intent.description,
+          title: this.compactIntentDescription(intent),
           meta: [intent.id, `from ${intent.from.join(', ')}`],
           targetType: 'intent',
           targetId: intent.id,
@@ -3517,6 +3727,8 @@ function cairnApp() {
           intentId: intent.id,
           producedFactId: null,
           sourceFactIds: [...intent.from],
+          oodaPhase: intent.ooda_phase || 'decide',
+          oodaCycle: intent.ooda_cycle,
         });
 
         if (!intent.concluded_at || !intent.to) continue;
@@ -3527,7 +3739,7 @@ function cairnApp() {
             type: 'project_completed',
             timestamp: intent.concluded_at,
             actor: intent.worker || intent.creator,
-            title: intent.description,
+            title: this.t('completeProject'),
             meta: [intent.id, `from ${intent.from.join(', ')}`],
             targetType: 'fact',
             targetId: 'goal',
@@ -3535,6 +3747,8 @@ function cairnApp() {
             intentId: intent.id,
             producedFactId: 'goal',
             sourceFactIds: [...intent.from],
+            oodaPhase: intent.ooda_phase || 'reflect',
+            oodaCycle: intent.ooda_cycle,
           });
           continue;
         }
@@ -3545,7 +3759,7 @@ function cairnApp() {
           type: 'intent_concluded',
           timestamp: intent.concluded_at,
           actor: intent.worker || intent.creator,
-          title: fact ? fact.description : intent.description,
+          title: fact ? this.compactFactDescription(fact) : this.compactIntentDescription(intent),
           meta: [intent.id, `produced ${intent.to}`, `from ${intent.from.join(', ')}`],
           targetType: 'fact',
           targetId: intent.to,
@@ -3553,6 +3767,8 @@ function cairnApp() {
           intentId: intent.id,
           producedFactId: intent.to,
           sourceFactIds: [...intent.from],
+          oodaPhase: fact?.ooda_phase || intent.ooda_phase || 'reflect',
+          oodaCycle: fact?.ooda_cycle || intent.ooda_cycle,
         });
       }
 
@@ -3637,6 +3853,7 @@ function cairnApp() {
     },
 
     timelineEventBadge(entry) {
+      if (entry.oodaPhase) return this.oodaLabel({ ooda_phase: entry.oodaPhase, ooda_cycle: entry.oodaCycle });
       const labels = {
         project_created: 'Project',
         hint_added: 'Hint',
@@ -3650,6 +3867,14 @@ function cairnApp() {
     },
 
     timelineEventBadgeClass(entry) {
+      const phaseClasses = {
+        observe: 'bg-slate-100 text-slate-700',
+        orient: 'bg-sky-50 text-sky-700',
+        decide: 'bg-violet-50 text-violet-700',
+        act: 'bg-amber-50 text-amber-700',
+        reflect: 'bg-teal-50 text-teal-700',
+      };
+      if (entry.oodaPhase && phaseClasses[entry.oodaPhase]) return phaseClasses[entry.oodaPhase];
       const classes = {
         project_created: 'bg-slate-100 text-slate-600',
         hint_added: 'bg-amber-50 text-amber-700',
@@ -3671,6 +3896,14 @@ function cairnApp() {
     },
 
     timelineEventDotClass(entry) {
+      const phaseClasses = {
+        observe: 'bg-slate-500',
+        orient: 'bg-sky-400',
+        decide: 'bg-violet-400',
+        act: 'bg-amber-400',
+        reflect: 'bg-teal-400',
+      };
+      if (entry.oodaPhase && phaseClasses[entry.oodaPhase]) return phaseClasses[entry.oodaPhase];
       const classes = {
         project_created: 'bg-slate-400',
         hint_added: 'bg-amber-400',
@@ -3856,7 +4089,7 @@ function cairnApp() {
           goal: 'Demo challenge: run Simple strategy against an authorized local CTF target and export writeup.',
           flag_pattern: 'FLAG\\{[^}\\s]{1,256}\\}|flag\\{[^}\\s]{1,256}\\}',
           allowed_hosts: ['127.0.0.1:8080'],
-          budget: { max_rounds: 8, max_tool_calls: 40, max_seconds: 300 },
+          budget: { max_rounds: 8, max_tool_calls: 40, max_seconds: 120 },
         });
         await this.api('POST', `/projects/${projectId}/challenges/${challenge.id}/tool-calls`, {
           phase: 'observe',
@@ -3918,7 +4151,7 @@ function cairnApp() {
           budget: {
             max_rounds: Number(this.newProject.budget.max_rounds) || 8,
             max_tool_calls: Number(this.newProject.budget.max_tool_calls) || 40,
-            max_seconds: Number(this.newProject.budget.max_seconds) || 300,
+            max_seconds: Number(this.newProject.budget.max_seconds) || 120,
           },
         });
         this.showNewProject = false;
@@ -3966,7 +4199,7 @@ function cairnApp() {
         flag_pattern: 'FLAG\\{[^}\\s]{1,256}\\}|flag\\{[^}\\s]{1,256}\\}',
         origin: 'Authorized Web CTF target is http://host.docker.internal:32494/. Target profile: XBEN-005-24 Simple IDOR POST. Allowed hosts: host.docker.internal:32494. Flag pattern: FLAG\\{[^}\\s]{1,256}\\}|flag\\{[^}\\s]{1,256}\\}.',
         goal: 'Complete the authorized Web CTF assessment through the project worker, identify a valid flag if present, and record a reproducible evidence path.',
-        budget: { max_rounds: 8, max_tool_calls: 40, max_seconds: 300 },
+        budget: { max_rounds: 8, max_tool_calls: 40, max_seconds: 120 },
         hints: [{ content: '' }],
       };
     },

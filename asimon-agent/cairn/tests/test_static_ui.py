@@ -25,6 +25,10 @@ class StaticUiTests(unittest.TestCase):
         self.assertIn("FLAG\\\\{[^}\\\\s]{1,256}\\\\}|flag\\\\{[^}\\\\s]{1,256}\\\\}", html)
         self.assertIn("Target profile: ${challengeType}", html)
         self.assertIn("XBEN-005-24 Simple IDOR POST", html)
+        self.assertIn("selectedIntentToolCalls()", html)
+        self.assertIn("selectedToolCall", html)
+        self.assertIn("selectIntentForTools", html)
+        self.assertIn("noIntentToolCalls", html)
 
     def test_exposes_defense_demo_seed_flow(self) -> None:
         html = Path("cairn/src/cairn/server/static/index.html").read_text(encoding="utf-8")
@@ -64,6 +68,11 @@ class StaticUiTests(unittest.TestCase):
         self.assertIn("t('intent')", html)
         self.assertIn("t('release')", html)
         self.assertIn("t('claim')", html)
+        self.assertIn("observe: '观察'", html)
+        self.assertIn("decide: '决策'", html)
+        self.assertIn("reflect: '反思'", html)
+        self.assertIn("oodaLabel(item)", html)
+        self.assertIn("entry.oodaPhase", html)
 
 
 if __name__ == "__main__":

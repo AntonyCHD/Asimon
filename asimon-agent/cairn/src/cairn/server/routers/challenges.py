@@ -48,6 +48,14 @@ CLAUDE_CODE_TOOL_NAMES = {
     "WebSearch",
     "Write",
 }
+CONTROL_PLANE_MARKERS = (
+    "127.0.0.1:8000",
+    "localhost:8000",
+    "cairn-server:8000",
+    "/openapi.json",
+    "/docs",
+    "/projects/",
+)
 
 
 @router.post(
@@ -141,6 +149,7 @@ def get_challenge_run(project_id: str, challenge_id: str):
         flag_models = [_flag_result_to_model(row) for row in flag_results]
         if not any(result.accepted for result in flag_models):
             flag_models.extend(_derive_agent_flag_results(project_id, challenge_id, challenge, facts))
+        flag_models = _dedupe_flag_results(flag_models)
         if project["status"] == "completed" and challenge_model.status != "completed":
             completed_at = _project_completion_time(intents) or project["created_at"]
             challenge_model = challenge_model.model_copy(
@@ -239,21 +248,22 @@ def create_tool_call(project_id: str, challenge_id: str, body: CreateToolCallReq
     with get_conn() as conn:
         challenge = get_challenge_or_404(conn, project_id, challenge_id)
         spec = _challenge_to_spec(challenge)
-        allowed = body.tool_name in CLAUDE_CODE_TOOL_NAMES or spec.is_url_allowed(body.target)
+        allowed = (body.tool_name in CLAUDE_CODE_TOOL_NAMES or spec.is_url_allowed(body.target)) and not _is_control_plane_target(body.target)
         status = body.status if allowed else "blocked"
         tool_call_id = next_tool_call_id(conn, project_id)
         now = utcnow()
         conn.execute(
             """
             INSERT INTO tool_calls (
-                id, project_id, challenge_id, phase, tool_name, target,
+                id, project_id, challenge_id, intent_id, phase, tool_name, target,
                 allowed, status, summary, created_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 tool_call_id,
                 project_id,
                 challenge_id,
+                body.intent_id,
                 body.phase,
                 body.tool_name,
                 body.target,
@@ -360,6 +370,18 @@ def _derive_agent_flag_results(
     return derived
 
 
+def _dedupe_flag_results(results: list[FlagResult]) -> list[FlagResult]:
+    deduped: list[FlagResult] = []
+    seen_flags: set[str] = set()
+    for result in results:
+        if result.accepted and result.flag:
+            if result.flag in seen_flags:
+                continue
+            seen_flags.add(result.flag)
+        deduped.append(result)
+    return deduped
+
+
 def _validate_agent_fact_flag(description: str, *, pattern: str, source: str):
     validation = validate_flag(description, pattern=pattern, source=source)
     if validation.accepted or pattern == DEFAULT_FLAG_PATTERN:
@@ -426,6 +448,11 @@ def _challenge_to_spec(row: Row) -> ChallengeSpec:
     )
 
 
+def _is_control_plane_target(target: str) -> bool:
+    normalized = target.lower()
+    return any(marker in normalized for marker in CONTROL_PLANE_MARKERS)
+
+
 class _RouterClient:
     """Tiny in-process adapter for reusing runner code inside FastAPI routes."""
 
@@ -465,6 +492,7 @@ def _tool_call_to_model(row: Row) -> ToolCall:
         id=row["id"],
         project_id=row["project_id"],
         challenge_id=row["challenge_id"],
+        intent_id=row["intent_id"],
         phase=row["phase"],
         tool_name=row["tool_name"],
         target=row["target"],

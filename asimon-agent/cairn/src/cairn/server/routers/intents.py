@@ -41,13 +41,15 @@ def create_intent(project_id: str, body: CreateIntentRequest):
         iid = next_intent_id(conn, project_id)
         claimed = body.worker is not None
         conn.execute(
-            "INSERT INTO intents (id, project_id, to_fact_id, description, creator, worker, last_heartbeat_at, created_at, concluded_at) VALUES (?, ?, NULL, ?, ?, ?, ?, ?, NULL)",
+            "INSERT INTO intents (id, project_id, to_fact_id, description, creator, worker, ooda_phase, ooda_cycle, last_heartbeat_at, created_at, concluded_at) VALUES (?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, NULL)",
             (
                 iid,
                 project_id,
                 body.description,
                 body.creator,
                 body.worker,
+                body.ooda_phase or "decide",
+                body.ooda_cycle,
                 now if claimed else None,
                 now,
             ),
@@ -65,6 +67,8 @@ def create_intent(project_id: str, body: CreateIntentRequest):
             description=body.description,
             creator=body.creator,
             worker=body.worker,
+            ooda_phase=body.ooda_phase or "decide",
+            ooda_cycle=body.ooda_cycle,
             last_heartbeat_at=now if claimed else None,
             created_at=now,
             concluded_at=None,
@@ -128,8 +132,8 @@ def conclude(project_id: str, intent_id: str, body: ConcludeRequest):
         fid = next_fact_id(conn, project_id)
 
         conn.execute(
-            "INSERT INTO facts (id, project_id, description) VALUES (?, ?, ?)",
-            (fid, project_id, body.description),
+            "INSERT INTO facts (id, project_id, description, ooda_phase, ooda_cycle) VALUES (?, ?, ?, ?, ?)",
+            (fid, project_id, body.description, body.ooda_phase or "reflect", body.ooda_cycle),
         )
         conn.execute(
             "UPDATE intents SET to_fact_id = ?, worker = ?, last_heartbeat_at = ?, concluded_at = ? WHERE id = ? AND project_id = ?",
@@ -142,6 +146,6 @@ def conclude(project_id: str, intent_id: str, body: ConcludeRequest):
         ).fetchone()
 
         return ConcludeResponse(
-            fact=Fact(id=fid, description=body.description),
+            fact=Fact(id=fid, description=body.description, ooda_phase=body.ooda_phase or "reflect", ooda_cycle=body.ooda_cycle),
             intent=intent_to_model(conn, updated, project_id),
         )

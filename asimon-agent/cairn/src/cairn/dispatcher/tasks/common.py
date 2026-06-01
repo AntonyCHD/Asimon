@@ -150,6 +150,8 @@ def record_worker_tool_events(
     worker_name: str,
     phase: str,
     events: list[dict[str, Any]],
+    *,
+    intent_id: str | None = None,
 ) -> None:
     if not events:
         return
@@ -170,6 +172,7 @@ def record_worker_tool_events(
         response = client.create_tool_call(
             project_id,
             challenge.id,
+            intent_id=intent_id,
             phase="act",
             tool_name=tool_name,
             target=target,
@@ -186,6 +189,17 @@ def record_worker_tool_events(
                 response.status_code,
                 response.text,
             )
+
+
+def project_challenge_timeout(client: CairnClient, project_id: str, fallback_seconds: int) -> int:
+    try:
+        challenges = client.list_challenges(project_id)
+    except Exception as exc:
+        LOG.warning("challenge timeout lookup failed project=%s fallback=%ss error=%s", project_id, fallback_seconds, exc)
+        return fallback_seconds
+    if not challenges:
+        return fallback_seconds
+    return max(1, int(challenges[-1].budget.max_seconds))
 
 
 def _tool_target(tool_name: str, tool_input: dict[str, Any]) -> str:
@@ -258,6 +272,8 @@ def write_conclude_result(
     source: str,
     phase_ms: int,
     total_ms: int | None = None,
+    ooda_phase: str | None = "reflect",
+    ooda_cycle: int | None = None,
 ) -> str:
     return write_conclude_result_with_fact_id(
         client,
@@ -268,6 +284,8 @@ def write_conclude_result(
         source=source,
         phase_ms=phase_ms,
         total_ms=total_ms,
+        ooda_phase=ooda_phase,
+        ooda_cycle=ooda_cycle,
     ).status
 
 
@@ -281,8 +299,17 @@ def write_conclude_result_with_fact_id(
     source: str,
     phase_ms: int,
     total_ms: int | None = None,
+    ooda_phase: str | None = "reflect",
+    ooda_cycle: int | None = None,
 ) -> ConcludeWriteResult:
-    response = client.conclude(project_id, intent_id, worker_name, description)
+    response = client.conclude_ooda(
+        project_id,
+        intent_id,
+        worker_name,
+        description,
+        ooda_phase=ooda_phase,
+        ooda_cycle=ooda_cycle,
+    )
     if response.ok:
         fact_id: str | None = None
         if isinstance(response.data, dict):

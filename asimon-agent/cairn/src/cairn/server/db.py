@@ -32,6 +32,8 @@ CREATE TABLE IF NOT EXISTS facts (
     id TEXT NOT NULL,
     project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
     description TEXT NOT NULL,
+    ooda_phase TEXT,
+    ooda_cycle INTEGER,
     PRIMARY KEY (id, project_id)
 );
 
@@ -42,6 +44,8 @@ CREATE TABLE IF NOT EXISTS intents (
     description TEXT NOT NULL,
     creator TEXT NOT NULL,
     worker TEXT,
+    ooda_phase TEXT,
+    ooda_cycle INTEGER,
     last_heartbeat_at TEXT,
     created_at TEXT NOT NULL,
     concluded_at TEXT,
@@ -99,6 +103,7 @@ CREATE TABLE IF NOT EXISTS tool_calls (
     id TEXT NOT NULL,
     project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
     challenge_id TEXT NOT NULL,
+    intent_id TEXT,
     phase TEXT NOT NULL,
     tool_name TEXT NOT NULL,
     target TEXT NOT NULL,
@@ -127,6 +132,14 @@ CREATE TABLE IF NOT EXISTS flag_results (
 );
 """
 
+MIGRATIONS = (
+    ("facts", "ooda_phase", "ALTER TABLE facts ADD COLUMN ooda_phase TEXT"),
+    ("facts", "ooda_cycle", "ALTER TABLE facts ADD COLUMN ooda_cycle INTEGER"),
+    ("intents", "ooda_phase", "ALTER TABLE intents ADD COLUMN ooda_phase TEXT"),
+    ("intents", "ooda_cycle", "ALTER TABLE intents ADD COLUMN ooda_cycle INTEGER"),
+    ("tool_calls", "intent_id", "ALTER TABLE tool_calls ADD COLUMN intent_id TEXT"),
+)
+
 
 def configure(path: Path, *, force: bool = False) -> None:
     global _db_path
@@ -136,6 +149,10 @@ def configure(path: Path, *, force: bool = False) -> None:
     _db_path.parent.mkdir(parents=True, exist_ok=True)
     with get_conn() as conn:
         conn.executescript(SCHEMA)
+        for table, column, statement in MIGRATIONS:
+            columns = {row["name"] for row in conn.execute(f"PRAGMA table_info({table})").fetchall()}
+            if column not in columns:
+                conn.execute(statement)
 
 
 @contextmanager

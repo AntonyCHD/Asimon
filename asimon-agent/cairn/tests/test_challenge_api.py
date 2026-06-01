@@ -84,10 +84,17 @@ class ChallengeApiTests(unittest.TestCase):
 
     def test_tool_call_records_allowlist_decision(self) -> None:
         challenge_id = self._create_challenge()
+        intent_response = self.client.post(
+            f"/projects/{self.project_id}/intents",
+            json={"from": ["origin"], "description": "Inspect flag endpoint", "creator": "claude_code"},
+        )
+        self.assertEqual(intent_response.status_code, 201, intent_response.text)
+        intent_id = intent_response.json()["id"]
 
         allowed = self.client.post(
             f"/projects/{self.project_id}/challenges/{challenge_id}/tool-calls",
             json={
+                "intent_id": intent_id,
                 "phase": "act",
                 "tool_name": "fetch_page",
                 "target": "/flag",
@@ -109,6 +116,7 @@ class ChallengeApiTests(unittest.TestCase):
         self.assertEqual(allowed.status_code, 201, allowed.text)
         self.assertTrue(allowed.json()["allowed"])
         self.assertEqual(allowed.json()["status"], "success")
+        self.assertEqual(allowed.json()["intent_id"], intent_id)
         self.assertEqual(blocked.status_code, 201, blocked.text)
         self.assertFalse(blocked.json()["allowed"])
         self.assertEqual(blocked.json()["status"], "blocked")
@@ -116,6 +124,7 @@ class ChallengeApiTests(unittest.TestCase):
         detail = self.client.get(f"/projects/{self.project_id}/challenges/{challenge_id}")
         self.assertEqual(detail.status_code, 200, detail.text)
         self.assertEqual(len(detail.json()["tool_calls"]), 2)
+        self.assertEqual(detail.json()["tool_calls"][0]["intent_id"], intent_id)
 
     def test_claude_code_builtin_tool_call_is_allowed(self) -> None:
         challenge_id = self._create_challenge()
@@ -134,6 +143,63 @@ class ChallengeApiTests(unittest.TestCase):
         self.assertEqual(response.status_code, 201, response.text)
         self.assertTrue(response.json()["allowed"])
         self.assertEqual(response.json()["tool_name"], "Bash")
+
+    def test_claude_code_control_plane_tool_call_is_blocked(self) -> None:
+        challenge_id = self._create_challenge()
+
+        response = self.client.post(
+            f"/projects/{self.project_id}/challenges/{challenge_id}/tool-calls",
+            json={
+                "phase": "act",
+                "tool_name": "Bash",
+                "target": "curl -s http://127.0.0.1:8000/projects/proj_007/export",
+                "status": "success",
+                "summary": "claude_code bootstrap invoked Claude Code tool Bash",
+            },
+        )
+
+        self.assertEqual(response.status_code, 201, response.text)
+        self.assertFalse(response.json()["allowed"])
+        self.assertEqual(response.json()["status"], "blocked")
+
+    def test_ooda_metadata_is_persisted_on_intents_and_facts(self) -> None:
+        intent_response = self.client.post(
+            f"/projects/{self.project_id}/intents",
+            json={
+                "from": ["origin"],
+                "description": "Decide to test adjacent object identifiers",
+                "creator": "claude_code",
+                "ooda_phase": "decide",
+                "ooda_cycle": 2,
+            },
+        )
+        self.assertEqual(intent_response.status_code, 201, intent_response.text)
+        intent_id = intent_response.json()["id"]
+        self.assertEqual(intent_response.json()["ooda_phase"], "decide")
+        self.assertEqual(intent_response.json()["ooda_cycle"], 2)
+
+        conclude_response = self.client.post(
+            f"/projects/{self.project_id}/intents/{intent_id}/conclude",
+            json={
+                "worker": "claude_code",
+                "description": "Reflect: adjacent job id returned a forbidden response, so IDOR needs another path.",
+                "ooda_phase": "reflect",
+                "ooda_cycle": 2,
+            },
+        )
+        self.assertEqual(conclude_response.status_code, 200, conclude_response.text)
+        self.assertEqual(conclude_response.json()["fact"]["ooda_phase"], "reflect")
+        self.assertEqual(conclude_response.json()["fact"]["ooda_cycle"], 2)
+
+        project = self.client.get(f"/projects/{self.project_id}")
+        self.assertEqual(project.status_code, 200, project.text)
+        payload = project.json()
+        produced_fact = next(fact for fact in payload["facts"] if fact["id"] == conclude_response.json()["fact"]["id"])
+        persisted_intent = next(intent for intent in payload["intents"] if intent["id"] == intent_id)
+        self.assertEqual(produced_fact["ooda_phase"], "reflect")
+        self.assertEqual(produced_fact["ooda_cycle"], 2)
+        self.assertEqual(persisted_intent["ooda_phase"], "decide")
+        self.assertEqual(persisted_intent["ooda_cycle"], 2)
 
     def test_flag_result_completes_challenge_when_accepted(self) -> None:
         challenge_id = self._create_challenge()

@@ -23,19 +23,19 @@ runtime:
 tasks:
   bootstrap:
     # Main execution timeout for the initial direct solve attempt.
-    timeout: 300
+    timeout: 120
     # Time budget for conclude fallback after the main phase times out or returns unusable output.
-    conclude_timeout: 90
+    conclude_timeout: 30
   reason:
     # Reason decides whether the goal is met and whether new intents should be proposed.
-    timeout: 300
+    timeout: 60
     # Hard cap on how many new intents one reason step may create.
     max_intents: 2
   explore:
     # Main execution timeout for exploring a claimed intent.
-    timeout: 300
+    timeout: 120
     # Time budget for conclude fallback used to summarize confirmed findings from the same session.
-    conclude_timeout: 90
+    conclude_timeout: 30
 
 container:
   # Base worker container. The dispatcher execs agent commands inside one container per project.
@@ -53,12 +53,12 @@ workers:
   # Formal backend for this project: Claude Code agent.
   # Worker priority is ascending: lower numbers are preferred first.
   # max_running is per-worker concurrency for this Claude Code backend.
-  - name: "claudecode_deepseek-v4-pro"
+  - name: "claudecode_deepseek-v4-flash"
     type: "claudecode"
     task_types: [bootstrap, reason, explore]
     max_running: 2
     priority: 0
     env:
-      ANTHROPIC_MODEL: "deepseek-v4-pro"
+      ANTHROPIC_MODEL: "deepseek-v4-flash"
       ANTHROPIC_BASE_URL: "https://api.deepseek.com/anthropic"
       ANTHROPIC_AUTH_TOKEN: "${ANTHROPIC_AUTH_TOKEN}"

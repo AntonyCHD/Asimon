@@ -120,11 +120,53 @@ class CairnClient:
             json={"worker": worker, "description": description},
         )
 
+    def conclude_ooda(
+        self,
+        project_id: str,
+        intent_id: str,
+        worker: str,
+        description: str,
+        *,
+        ooda_phase: str | None = None,
+        ooda_cycle: int | None = None,
+    ) -> ApiResult:
+        payload: dict[str, Any] = {"worker": worker, "description": description}
+        if ooda_phase is not None:
+            payload["ooda_phase"] = ooda_phase
+        if ooda_cycle is not None:
+            payload["ooda_cycle"] = ooda_cycle
+        return self._request_json(
+            "POST",
+            f"/projects/{project_id}/intents/{intent_id}/conclude",
+            json=payload,
+        )
+
     def complete(self, project_id: str, from_ids: list[str], description: str, worker: str) -> ApiResult:
         return self._request_json(
             "POST",
             f"/projects/{project_id}/complete",
             json={"from": from_ids, "description": description, "worker": worker},
+        )
+
+    def complete_ooda(
+        self,
+        project_id: str,
+        from_ids: list[str],
+        description: str,
+        worker: str,
+        *,
+        ooda_phase: str | None = None,
+        ooda_cycle: int | None = None,
+    ) -> ApiResult:
+        payload: dict[str, Any] = {"from": from_ids, "description": description, "worker": worker}
+        if ooda_phase is not None:
+            payload["ooda_phase"] = ooda_phase
+        if ooda_cycle is not None:
+            payload["ooda_cycle"] = ooda_cycle
+        return self._request_json(
+            "POST",
+            f"/projects/{project_id}/complete",
+            json=payload,
         )
 
     def create_intent(self, project_id: str, from_ids: list[str], description: str, creator: str) -> ApiResult:
@@ -134,11 +176,33 @@ class CairnClient:
             json={"from": from_ids, "description": description, "creator": creator, "worker": None},
         )
 
+    def create_intent_ooda(
+        self,
+        project_id: str,
+        from_ids: list[str],
+        description: str,
+        creator: str,
+        *,
+        ooda_phase: str | None = None,
+        ooda_cycle: int | None = None,
+    ) -> ApiResult:
+        payload: dict[str, Any] = {"from": from_ids, "description": description, "creator": creator, "worker": None}
+        if ooda_phase is not None:
+            payload["ooda_phase"] = ooda_phase
+        if ooda_cycle is not None:
+            payload["ooda_cycle"] = ooda_cycle
+        return self._request_json(
+            "POST",
+            f"/projects/{project_id}/intents",
+            json=payload,
+        )
+
     def create_tool_call(
         self,
         project_id: str,
         challenge_id: str,
         *,
+        intent_id: str | None = None,
         phase: str,
         tool_name: str,
         target: str,
@@ -149,6 +213,7 @@ class CairnClient:
             "POST",
             f"/projects/{project_id}/challenges/{challenge_id}/tool-calls",
             json={
+                "intent_id": intent_id,
                 "phase": phase,
                 "tool_name": tool_name,
                 "target": target,

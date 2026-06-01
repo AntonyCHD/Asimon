@@ -40,8 +40,35 @@ class BootstrapContractTests(unittest.TestCase):
         self.assertEqual(kind, "fact")
         self.assertEqual(
             data,
-            {"fact_description": "Confirmed the target is reachable and exposes a login form."},
+            {
+                "fact_description": "Confirmed the target is reachable and exposes a login form.",
+                "ooda_phase": "reflect",
+                "ooda_cycle": None,
+            },
         )
+
+    def test_bootstrap_accepts_structured_ooda_fact(self) -> None:
+        kind, data = validate_bootstrap_execute_payload(
+            {
+                "accepted": True,
+                "data": {
+                    "fact": {
+                        "description": "Observed login endpoint and confirmed default credential rejection.",
+                        "ooda": {
+                            "cycle": 1,
+                            "phase": "reflect",
+                            "observe": "GET /login returned a form.",
+                            "act": "Submitted default credentials.",
+                            "reflect": "Credentials are not default.",
+                        },
+                    },
+                },
+            }
+        )
+
+        self.assertEqual(kind, "fact")
+        self.assertEqual(data["ooda_phase"], "reflect")
+        self.assertEqual(data["ooda_cycle"], 1)
 
     def test_bootstrap_accepts_fact_and_complete(self) -> None:
         kind, data = validate_bootstrap_execute_payload(
@@ -60,6 +87,10 @@ class BootstrapContractTests(unittest.TestCase):
             {
                 "fact_description": "Captured flag{ok} from /flag.",
                 "complete_description": WRITEUP.strip(),
+                "ooda_phase": "reflect",
+                "ooda_cycle": None,
+                "complete_ooda_phase": "reflect",
+                "complete_ooda_cycle": None,
             },
         )
 
@@ -92,6 +123,54 @@ class BootstrapContractTests(unittest.TestCase):
 
         self.assertEqual(kind, "complete")
         self.assertEqual(data["description"], WRITEUP.strip())
+        self.assertEqual(data["ooda_phase"], "reflect")
+
+    def test_reason_intents_accept_structured_ooda_decision(self) -> None:
+        kind, data = validate_reason_payload(
+            {
+                "accepted": True,
+                "data": {
+                    "intents": [
+                        {
+                            "from": ["f001"],
+                            "description": "Test IDOR access on adjacent job identifiers.",
+                            "ooda": {
+                                "cycle": 2,
+                                "phase": "decide",
+                                "orient": "Authenticated endpoint accepts numeric job ids.",
+                                "decide": "Try low-cost adjacent id access.",
+                            },
+                        }
+                    ]
+                },
+            },
+            open_intents_empty=True,
+            max_intents=3,
+        )
+
+        self.assertEqual(kind, "intents")
+        self.assertEqual(data[0]["ooda_phase"], "decide")
+        self.assertEqual(data[0]["ooda_cycle"], 2)
+
+    def test_reason_accepts_empty_noop_payload_when_intents_are_open(self) -> None:
+        kind, data = validate_reason_payload(
+            {},
+            open_intents_empty=False,
+            max_intents=3,
+        )
+
+        self.assertEqual(kind, "noop")
+        self.assertIsNone(data)
+
+    def test_reason_accepts_bare_data_wrapper(self) -> None:
+        kind, data = validate_reason_payload(
+            {"data": {}},
+            open_intents_empty=False,
+            max_intents=3,
+        )
+
+        self.assertEqual(kind, "noop")
+        self.assertIsNone(data)
 
     def test_reason_rejects_flag_without_writeup(self) -> None:
         with self.assertRaises(ValueError):

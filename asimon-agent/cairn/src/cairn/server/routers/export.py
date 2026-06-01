@@ -25,7 +25,7 @@ def _load_project_data(conn, project_id: str):
     proj = get_project_or_404(conn, project_id)
 
     facts = conn.execute(
-        "SELECT id, description FROM facts WHERE project_id = ?", (project_id,)
+        "SELECT id, description, ooda_phase, ooda_cycle FROM facts WHERE project_id = ?", (project_id,)
     ).fetchall()
     hints = conn.execute(
         "SELECT content, creator, created_at FROM hints WHERE project_id = ? ORDER BY created_at",
@@ -76,7 +76,15 @@ def _export_yaml(conn, project_id: str) -> str:
             for h in hints
         ]
 
-    data["facts"] = [{"id": f["id"], "description": f["description"]} for f in facts]
+    data["facts"] = [
+        {
+            "id": f["id"],
+            "description": f["description"],
+            "ooda_phase": f["ooda_phase"],
+            "ooda_cycle": f["ooda_cycle"],
+        }
+        for f in facts
+    ]
 
     intent_list = []
     for i in intents:
@@ -86,6 +94,8 @@ def _export_yaml(conn, project_id: str) -> str:
             "description": i["description"],
             "creator": i["creator"],
             "worker": i["worker"],
+            "ooda_phase": i["ooda_phase"],
+            "ooda_cycle": i["ooda_cycle"],
             "created_at": format_export_timestamp(i["created_at"]),
             "concluded_at": format_export_timestamp(i["concluded_at"]),
         }
@@ -123,7 +133,10 @@ def _export_timeline(conn, project_id: str) -> str:
         from_str = ", ".join(src)
 
         ts = format_export_timestamp(i["created_at"]) or ""
+        ooda = _format_ooda(i["ooda_phase"], i["ooda_cycle"])
         meta = f"  from: {from_str}"
+        if ooda:
+            meta += f"\n  ooda: {ooda}"
         if i["worker"] and not i["concluded_at"]:
             meta += f"\n  worker: {i['worker']} (in progress)"
         block = f"[{ts}] INTENT DECLARED {i['id']} by {i['creator']}\n{meta}\n  {i['description']}"
@@ -137,10 +150,18 @@ def _export_timeline(conn, project_id: str) -> str:
         actor = i["worker"] or i["creator"]
 
         if i["to_fact_id"] == "goal":
-            block = f"[{ts}] PROJECT COMPLETED by {actor}\n  via: {i['id']} from {from_str}"
+            ooda = _format_ooda(i["ooda_phase"], i["ooda_cycle"])
+            meta = f"  via: {i['id']} from {from_str}"
+            if ooda:
+                meta += f"\n  ooda: {ooda}"
+            block = f"[{ts}] PROJECT COMPLETED by {actor}\n{meta}"
         else:
             fact_desc = facts_by_id.get(i["to_fact_id"], "")
-            block = f"[{ts}] INTENT CONCLUDED {i['id']} by {actor}\n  from: {from_str}\n  produced: {i['to_fact_id']}\n  {fact_desc}"
+            ooda = _format_ooda(i["ooda_phase"], i["ooda_cycle"])
+            meta = f"  from: {from_str}\n  produced: {i['to_fact_id']}"
+            if ooda:
+                meta += f"\n  ooda: {ooda}"
+            block = f"[{ts}] INTENT CONCLUDED {i['id']} by {actor}\n{meta}\n  {fact_desc}"
 
         events.append((i["concluded_at"] or "", order, block))
         order += 1
@@ -148,6 +169,14 @@ def _export_timeline(conn, project_id: str) -> str:
     events.sort(key=lambda e: (e[0], e[1]))
 
     return "\n\n".join(e[2] for e in events) + "\n"
+
+
+def _format_ooda(phase: str | None, cycle: int | None) -> str:
+    if not phase and cycle is None:
+        return ""
+    if phase and cycle is not None:
+        return f"cycle {cycle} / {phase}"
+    return phase or f"cycle {cycle}"
 
 
 @router.get("/projects/{project_id}/export")

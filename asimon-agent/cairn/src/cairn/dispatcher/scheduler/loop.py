@@ -591,11 +591,13 @@ class DispatcherLoop:
         return all(self._is_bootstrap_intent(intent) for intent in project.intents)
 
     def _create_bootstrap_intent(self, project_id: str) -> Intent | None:
-        response = self.client.create_intent(
+        response = self.client.create_intent_ooda(
             project_id,
             ["origin"],
             BOOTSTRAP_INTENT_DESCRIPTION,
             BOOTSTRAP_INTENT_CREATOR,
+            ooda_phase="act",
+            ooda_cycle=1,
         )
         if response.status_code == 403:
             LOG.info("project became inactive before bootstrap intent create project=%s", project_id)

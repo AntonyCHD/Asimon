@@ -183,6 +183,8 @@ def intent_to_model(conn: sqlite3.Connection, row: sqlite3.Row, project_id: str)
         description=row["description"],
         creator=row["creator"],
         worker=row["worker"],
+        ooda_phase=row["ooda_phase"],
+        ooda_cycle=row["ooda_cycle"],
         last_heartbeat_at=row["last_heartbeat_at"],
         created_at=row["created_at"],
         concluded_at=row["concluded_at"],

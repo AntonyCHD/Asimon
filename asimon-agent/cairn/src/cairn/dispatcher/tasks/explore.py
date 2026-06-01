@@ -14,6 +14,7 @@ from cairn.dispatcher.tasks.common import (
     best_effort_release,
     cancel_reason,
     did_timeout,
+    project_challenge_timeout,
     project_allows_conclude_fallback,
     preview,
     record_worker_tool_events,
@@ -113,13 +114,14 @@ def run_explore_task(
         execute = driver.build_execute(worker, prompt, session)
         session = execute.session
         execute_started = time.perf_counter()
+        execute_timeout = project_challenge_timeout(client, project.project.id, config.tasks.explore.timeout)
         first = _run_process(
             container_manager,
             container_name,
             worker,
             execute.argv,
             phase="explore_execute",
-            timeout=config.tasks.explore.timeout,
+            timeout=execute_timeout,
             lease=lease,
             cancellation=cancellation,
         )
@@ -131,6 +133,7 @@ def run_explore_task(
             worker.name,
             "explore_execute",
             driver.extract_tool_events(first.stdout, first.stderr),
+            intent_id=intent.id,
         )
         cancelled = cancel_reason(first, cancellation)
         if cancelled is not None:
@@ -159,7 +162,7 @@ def run_explore_task(
             try:
                 model_output = driver.extract_response_text(first.stdout, first.stderr)
                 payload = parse_json_output(model_output)
-                kind, description = validate_explore_payload(payload)
+                kind, data = validate_explore_payload(payload)
             except Exception as exc:
                 LOG.warning(
                     "explore parse failed project=%s intent=%s worker=%s error=%s execute_ms=%s total_ms=%s stdout_preview=%s stderr_preview=%s",
@@ -203,10 +206,12 @@ def run_explore_task(
                 project.project.id,
                 intent.id,
                 worker.name,
-                description,
+                data["description"],
                 source="explore_execute",
                 phase_ms=execute_ms,
                 total_ms=int((time.perf_counter() - task_started) * 1000),
+                ooda_phase=data.get("ooda_phase") or "reflect",
+                ooda_cycle=data.get("ooda_cycle"),
             )
         if did_timeout(first):
             LOG.warning(
@@ -277,8 +282,15 @@ def _try_conclude_fallback(
             driver.supports_conclude(),
             bool(session),
         )
-        best_effort_release(client, project_id, intent.id, worker.name)
-        return "failed"
+        return _write_interrupted_fact(
+            client,
+            project_id,
+            intent,
+            worker.name,
+            source="explore_conclude_unavailable",
+            phase_ms=0,
+            reason="执行阶段已中断，且当前 worker 不支持会话收尾总结；该探索方向暂未形成可验证结论。",
+        )
     if lease.failure is not None:
         LOG.warning("conclude fallback skipped because heartbeat already lost project=%s intent=%s worker=%s", project_id, intent.id, worker.name)
         best_effort_release(client, project_id, intent.id, worker.name)
@@ -338,6 +350,7 @@ def _try_conclude_fallback(
         worker.name,
         "explore_conclude",
         driver.extract_tool_events(result.stdout, result.stderr),
+        intent_id=intent.id,
     )
     cancelled = cancel_reason(result, cancellation)
     if cancelled is not None:
@@ -366,12 +379,19 @@ def _try_conclude_fallback(
             preview(result.stdout),
             preview(result.stderr),
         )
-        best_effort_release(client, project_id, intent.id, worker.name)
-        return "failed"
+        return _write_interrupted_fact(
+            client,
+            project_id,
+            intent,
+            worker.name,
+            source="explore_conclude_failed",
+            phase_ms=conclude_ms,
+            reason="执行阶段被时间预算中断，收尾总结也未能在预算内返回可解析结论；该探索方向暂未形成可验证结论。",
+        )
     try:
         model_output = driver.extract_response_text(result.stdout, result.stderr)
         payload = parse_json_output(model_output)
-        kind, description = validate_explore_payload(payload)
+        kind, data = validate_explore_payload(payload)
     except Exception as exc:
         LOG.warning(
             "conclude parse failed project=%s intent=%s worker=%s error=%s conclude_ms=%s stdout_preview=%s stderr_preview=%s",
@@ -383,8 +403,15 @@ def _try_conclude_fallback(
             preview(result.stdout),
             preview(result.stderr),
         )
-        best_effort_release(client, project_id, intent.id, worker.name)
-        return "failed"
+        return _write_interrupted_fact(
+            client,
+            project_id,
+            intent,
+            worker.name,
+            source="explore_conclude_parse_failed",
+            phase_ms=conclude_ms,
+            reason="执行阶段被时间预算中断，收尾输出不符合 JSON contract；该探索方向暂未形成可验证结论。",
+        )
     if kind == "rejected":
         LOG.warning(
             "conclude rejected project=%s intent=%s worker=%s conclude_ms=%s stdout_preview=%s",
@@ -401,9 +428,34 @@ def _try_conclude_fallback(
         project_id,
         intent.id,
         worker.name,
-        description,
+        data["description"],
         source="explore_conclude",
         phase_ms=conclude_ms,
+        ooda_phase=data.get("ooda_phase") or "reflect",
+        ooda_cycle=data.get("ooda_cycle"),
+    )
+
+
+def _write_interrupted_fact(
+    client: CairnClient,
+    project_id: str,
+    intent: Intent,
+    worker_name: str,
+    *,
+    source: str,
+    phase_ms: int,
+    reason: str,
+) -> str:
+    description = f"Intent {intent.id} 未完成：{reason} 后续 reason 阶段应基于现有事实重新拆分更小的探索方向，避免重复执行同一超时路径。"
+    return write_conclude_result(
+        client,
+        project_id,
+        intent.id,
+        worker_name,
+        description,
+        source=source,
+        phase_ms=phase_ms,
+        ooda_phase="reflect",
     )
 
 

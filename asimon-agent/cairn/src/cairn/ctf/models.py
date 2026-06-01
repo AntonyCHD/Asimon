@@ -17,7 +17,7 @@ class OodaPhase(StrEnum):
 class ChallengeBudget:
     max_rounds: int = 8
     max_tool_calls: int = 40
-    max_seconds: int = 300
+    max_seconds: int = 120
 
     def __post_init__(self) -> None:
         for name, value in (

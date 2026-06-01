@@ -84,12 +84,12 @@ def create_project(body: CreateProjectRequest):
             (pid, body.title, now),
         )
         conn.execute(
-            "INSERT INTO facts (id, project_id, description) VALUES (?, ?, ?)",
-            ("origin", pid, body.origin),
+            "INSERT INTO facts (id, project_id, description, ooda_phase, ooda_cycle) VALUES (?, ?, ?, ?, ?)",
+            ("origin", pid, body.origin, "observe", 1),
         )
         conn.execute(
-            "INSERT INTO facts (id, project_id, description) VALUES (?, ?, ?)",
-            ("goal", pid, body.goal),
+            "INSERT INTO facts (id, project_id, description, ooda_phase, ooda_cycle) VALUES (?, ?, ?, ?, ?)",
+            ("goal", pid, body.goal, "reflect", 1),
         )
 
         hints = []
@@ -105,8 +105,8 @@ def create_project(body: CreateProjectRequest):
         return ProjectDetail(
             project=ProjectMeta(id=pid, title=body.title, status="active", created_at=now, reason=None),
             facts=[
-                Fact(id="origin", description=body.origin),
-                Fact(id="goal", description=body.goal),
+                Fact(id="origin", description=body.origin, ooda_phase="observe", ooda_cycle=1),
+                Fact(id="goal", description=body.goal, ooda_phase="reflect", ooda_cycle=1),
             ],
             intents=[],
             hints=hints,
@@ -258,8 +258,8 @@ def complete_project(project_id: str, body: CompleteRequest):
         iid = next_intent_id(conn, project_id)
 
         conn.execute(
-            "INSERT INTO intents (id, project_id, to_fact_id, description, creator, worker, last_heartbeat_at, created_at, concluded_at) VALUES (?, ?, 'goal', ?, ?, ?, ?, ?, ?)",
-            (iid, project_id, body.description, body.worker, body.worker, now, now, now),
+            "INSERT INTO intents (id, project_id, to_fact_id, description, creator, worker, ooda_phase, ooda_cycle, last_heartbeat_at, created_at, concluded_at) VALUES (?, ?, 'goal', ?, ?, ?, ?, ?, ?, ?, ?)",
+            (iid, project_id, body.description, body.worker, body.worker, body.ooda_phase or "reflect", body.ooda_cycle, now, now, now),
         )
         for fid in body.from_:
             conn.execute(
@@ -286,6 +286,8 @@ def complete_project(project_id: str, body: CompleteRequest):
             description=body.description,
             creator=body.worker,
             worker=body.worker,
+            ooda_phase=body.ooda_phase or "reflect",
+            ooda_cycle=body.ooda_cycle,
             last_heartbeat_at=now,
             created_at=now,
             concluded_at=now,
@@ -318,12 +320,12 @@ def reopen_project(project_id: str, body: ReopenRequest):
             (completion["id"], project_id),
         )
         conn.execute(
-            "INSERT INTO facts (id, project_id, description) VALUES (?, ?, ?)",
-            (fact_id, project_id, description),
+            "INSERT INTO facts (id, project_id, description, ooda_phase, ooda_cycle) VALUES (?, ?, ?, ?, ?)",
+            (fact_id, project_id, description, "reflect", 1),
         )
         conn.execute(
-            "INSERT INTO intents (id, project_id, to_fact_id, description, creator, worker, last_heartbeat_at, created_at, concluded_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (intent_id, project_id, fact_id, "external_feedback", creator, creator, now, now, now),
+            "INSERT INTO intents (id, project_id, to_fact_id, description, creator, worker, ooda_phase, ooda_cycle, last_heartbeat_at, created_at, concluded_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (intent_id, project_id, fact_id, "external_feedback", creator, creator, "reflect", 1, now, now, now),
         )
         for source_id in source_ids:
             conn.execute(
@@ -345,6 +347,6 @@ def reopen_project(project_id: str, body: ReopenRequest):
         assert updated_intent is not None
         return ReopenResponse(
             project=project_meta_from_row(updated_project),
-            fact=Fact(id=fact_id, description=description),
+            fact=Fact(id=fact_id, description=description, ooda_phase="reflect", ooda_cycle=1),
             intent=intent_to_model(conn, updated_intent, project_id),
         )
