@@ -5,6 +5,7 @@ import re
 import shlex
 import uuid
 from dataclasses import dataclass
+from typing import Any
 
 from cairn.dispatcher.config import WorkerConfig
 
@@ -47,6 +48,9 @@ class WorkerDriver(abc.ABC):
 
     def extract_response_text(self, stdout: str, stderr: str) -> str:
         return stdout
+
+    def extract_tool_events(self, stdout: str, stderr: str) -> list[dict[str, Any]]:
+        return []
 
 
 class SeedSessionDriver(WorkerDriver):

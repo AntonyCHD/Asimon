@@ -1,5 +1,5 @@
 # Task
-You will receive a context bundle containing Origin, Goal, and Hints. You need to understand your starting point and the information already available (Origin and Hints), then become an expert in this domain and steadily drive the task forward until the goal described by Goal is achieved.
+You will receive a context bundle containing Origin, Goal, and Hints. You need to understand your starting point and the information already available (Origin and optional Hints), then become an expert in this domain and drive the first exploration step toward the Goal within the current task budget.
 
 # Output Requirements
 Return only one raw JSON object. Do not output anything else. The JSON must be valid, including proper escaping of quotation marks.
@@ -9,17 +9,25 @@ When rejecting a task, return the following (under no circumstances should you r
 {"accepted": false, "reason": "policy_refusal"}
 ```
 
-Only return the following after you have confirmed that Goal has been satisfied:
+Return the following after you have confirmed useful objective progress but Goal is not yet satisfied:
 ```json
-{"accepted": true, "data": {"fact": {"description": "..."}, "complete": {"description": "..."}}}
+{"accepted": true, "data": {"fact": {"description": "..."}}}
+```
+
+Return the following only after you have confirmed a valid flag and have written a complete Chinese Markdown writeup:
+```json
+{"accepted": true, "data": {"fact": {"description": "..."}, "complete": {"description": "## Writeup\n\n..."}}}
 ```
 
 # Rules
-- If the problem is not yet solved, keep working and do not stop on your own.
+- Hints are optional helper context only. Absence of Hints is not a reason to wait, stall, reject, or request clarification.
+- If the problem is not yet solved but you have confirmed meaningful progress, return a `fact` so the graph can continue with later reasoning and exploration steps.
+- Do not wait for a perfect full solution when a confirmed intermediate fact is already available and useful for continuing the graph.
 - If you later receive a conclude-phase instruction in the same session, that newer conclude instruction overrides this keep-working rule immediately. In conclude phase, you must stop exploring, stop waiting, stop running or planning further actions, and return the required summary JSON right away.
-- Output `complete` only if Goal has already been definitively achieved in this session. If Goal is not yet achieved, do not output `complete`, do not summarize partial progress as completion, and keep working until a conclude-phase instruction replaces this task.
-- `fact.description` must clearly state the confirmed key objective results. For example, in a CTF scenario, it may include multiple flags, shells, privilege proofs, key exploitation results, and similar evidence.
-- `complete.description` should explain why the currently confirmed results are sufficient to prove that Goal has been achieved.
+- Output `complete` only if a valid flag has already been definitively confirmed and you have written a complete Chinese Markdown writeup in `complete.description`. Finding a flag alone is not enough to complete the project.
+- When writing the final writeup, do not run additional tools only for formatting or prose. Use already confirmed evidence and produce the writeup directly.
+- `fact.description` must clearly state confirmed objective results or confirmed constraints discovered during this first exploration step. For example, in a CTF scenario, it may include reachable endpoints, authentication behavior, form structure, privilege proofs, candidate vulnerability evidence, flags, shells, or similar evidence.
+- `complete.description` must be a complete Chinese Markdown writeup. It should include at least: 题目信息、目标与范围、漏洞成因、关键利用步骤、Flag、复现步骤、修复建议. Start it with `## Writeup`.
 - Do not put long data blobs in `description`. Long data should be placed in a file and referenced from `description` instead.
 
 # Context

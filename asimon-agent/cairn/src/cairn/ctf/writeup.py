@@ -25,7 +25,7 @@ def generate_challenge_writeup(
         f"- Flag 规则：`{challenge['flag_pattern']}`",
         f"- 目标描述：{challenge['goal']}",
         "",
-        "### 2. 工具调用轨迹",
+        "### 2. Agent / 工具调用轨迹",
         "",
     ]
 

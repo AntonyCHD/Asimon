@@ -9,7 +9,7 @@ from pydantic import TypeAdapter
 import requests
 from requests.adapters import HTTPAdapter
 
-from cairn.server.models import Intent, ProjectDetail, ProjectSummary, Settings
+from cairn.server.models import ChallengeRun, Intent, ProjectDetail, ProjectSummary, Settings
 
 LOG = logging.getLogger(__name__)
 
@@ -37,6 +37,7 @@ class CairnClient:
         self._base_url = base_url.rstrip("/")
         self._timeout = timeout
         self._summary_adapter = TypeAdapter(list[ProjectSummary])
+        self._challenge_adapter = TypeAdapter(list[ChallengeRun])
         self._local = threading.local()
         self._sessions: dict[int, requests.Session] = {}
         self._sessions_lock = threading.Lock()
@@ -71,6 +72,11 @@ class CairnClient:
         )
         response.raise_for_status()
         return response.text
+
+    def list_challenges(self, project_id: str) -> list[ChallengeRun]:
+        response = self._session().get(self._url(f"/projects/{project_id}/challenges"), timeout=self._timeout)
+        response.raise_for_status()
+        return self._challenge_adapter.validate_python(response.json())
 
     def heartbeat(self, project_id: str, intent_id: str, worker: str) -> ApiResult:
         return self._request_json(
@@ -126,6 +132,29 @@ class CairnClient:
             "POST",
             f"/projects/{project_id}/intents",
             json={"from": from_ids, "description": description, "creator": creator, "worker": None},
+        )
+
+    def create_tool_call(
+        self,
+        project_id: str,
+        challenge_id: str,
+        *,
+        phase: str,
+        tool_name: str,
+        target: str,
+        status: str,
+        summary: str,
+    ) -> ApiResult:
+        return self._request_json(
+            "POST",
+            f"/projects/{project_id}/challenges/{challenge_id}/tool-calls",
+            json={
+                "phase": phase,
+                "tool_name": tool_name,
+                "target": target,
+                "status": status,
+                "summary": summary,
+            },
         )
 
     def _request_json(self, method: str, path: str, json: dict[str, Any]) -> ApiResult:

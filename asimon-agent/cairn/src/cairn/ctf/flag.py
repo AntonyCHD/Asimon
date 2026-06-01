@@ -4,7 +4,7 @@ import re
 
 from cairn.ctf.models import Evidence, FlagValidationResult
 
-DEFAULT_FLAG_PATTERN = r"flag\{[^}\s]{1,256}\}"
+DEFAULT_FLAG_PATTERN = r"FLAG\{[^}\s]{1,256}\}|flag\{[^}\s]{1,256}\}"
 
 
 def validate_flag(

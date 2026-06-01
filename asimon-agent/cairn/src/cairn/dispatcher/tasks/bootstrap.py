@@ -22,6 +22,7 @@ from cairn.dispatcher.tasks.common import (
     preview,
     run_healthcheck,
     run_worker_process,
+    record_worker_tool_events,
     write_conclude_result,
     write_conclude_result_with_fact_id,
 )
@@ -118,6 +119,13 @@ def run_bootstrap_task(
         )
         execute_ms = int((time.perf_counter() - execute_started) * 1000)
         session = driver.extract_session(session, first.stdout, first.stderr)
+        record_worker_tool_events(
+            client,
+            project.project.id,
+            worker.name,
+            "bootstrap",
+            driver.extract_tool_events(first.stdout, first.stderr),
+        )
         cancelled = cancel_reason(first, cancellation)
         if cancelled is not None:
             LOG.info(
@@ -183,6 +191,17 @@ def run_bootstrap_task(
                 )
                 best_effort_release(client, project.project.id, intent.id, worker.name)
                 return "rejected"
+            if kind == "fact":
+                return write_conclude_result(
+                    client,
+                    project.project.id,
+                    intent.id,
+                    worker.name,
+                    data["fact_description"],
+                    source="bootstrap",
+                    phase_ms=execute_ms,
+                    total_ms=int((time.perf_counter() - task_started) * 1000),
+                )
             return _write_bootstrap_complete_result(
                 client,
                 project.project.id,
@@ -312,6 +331,13 @@ def _try_conclude_fallback(
         cancellation=cancellation,
     )
     conclude_ms = int((time.perf_counter() - conclude_started) * 1000)
+    record_worker_tool_events(
+        client,
+        project.project.id,
+        worker.name,
+        "bootstrap_conclude",
+        driver.extract_tool_events(result.stdout, result.stderr),
+    )
     cancelled = cancel_reason(result, cancellation)
     if cancelled is not None:
         LOG.info(

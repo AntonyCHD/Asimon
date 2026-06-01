@@ -6,7 +6,7 @@ from sqlite3 import Row
 from fastapi import APIRouter
 from fastapi.responses import PlainTextResponse
 
-from cairn.ctf import ChallengeBudget, ChallengeSpec, generate_challenge_writeup, validate_flag
+from cairn.ctf import DEFAULT_FLAG_PATTERN, ChallengeBudget, ChallengeSpec, validate_flag
 from cairn.ctf.runner import Xbow005Runner, choose_next_target, ooda_phase_for_step
 from cairn.ctf.tools import fetch_page
 from cairn.server.db import get_conn
@@ -22,6 +22,7 @@ from cairn.server.models import (
     ToolCall,
 )
 from cairn.server.services import (
+    build_intents,
     check_project_active,
     get_challenge_or_404,
     get_project_or_404,
@@ -32,6 +33,21 @@ from cairn.server.services import (
 )
 
 router = APIRouter(tags=["challenges"])
+CLAUDE_CODE_TOOL_NAMES = {
+    "Bash",
+    "Edit",
+    "Glob",
+    "Grep",
+    "LS",
+    "MultiEdit",
+    "NotebookEdit",
+    "Read",
+    "Task",
+    "TodoWrite",
+    "WebFetch",
+    "WebSearch",
+    "Write",
+}
 
 
 @router.post(
@@ -98,6 +114,7 @@ def list_challenge_runs(project_id: str):
 def get_challenge_run(project_id: str, challenge_id: str):
     with get_conn() as conn:
         challenge = get_challenge_or_404(conn, project_id, challenge_id)
+        project = get_project_or_404(conn, project_id)
         tool_calls = conn.execute(
             """
             SELECT * FROM tool_calls
@@ -114,10 +131,25 @@ def get_challenge_run(project_id: str, challenge_id: str):
             """,
             (project_id, challenge_id),
         ).fetchall()
+        facts = conn.execute(
+            "SELECT * FROM facts WHERE project_id = ? ORDER BY id",
+            (project_id,),
+        ).fetchall()
+        intents = build_intents(conn, project_id)
+        challenge_model = _challenge_to_model(challenge)
+        tool_models = [_tool_call_to_model(row) for row in tool_calls]
+        flag_models = [_flag_result_to_model(row) for row in flag_results]
+        if not any(result.accepted for result in flag_models):
+            flag_models.extend(_derive_agent_flag_results(project_id, challenge_id, challenge, facts))
+        if project["status"] == "completed" and challenge_model.status != "completed":
+            completed_at = _project_completion_time(intents) or project["created_at"]
+            challenge_model = challenge_model.model_copy(
+                update={"status": "completed", "completed_at": completed_at},
+            )
         return ChallengeRunDetail(
-            challenge=_challenge_to_model(challenge),
-            tool_calls=[_tool_call_to_model(row) for row in tool_calls],
-            flag_results=[_flag_result_to_model(row) for row in flag_results],
+            challenge=challenge_model,
+            tool_calls=tool_models,
+            flag_results=flag_models,
         )
 
 
@@ -126,15 +158,10 @@ def get_challenge_run(project_id: str, challenge_id: str):
     response_class=PlainTextResponse,
 )
 def export_challenge_writeup(project_id: str, challenge_id: str):
-    detail = get_challenge_run(project_id, challenge_id)
-    return PlainTextResponse(
-        generate_challenge_writeup(
-            detail.challenge.model_dump(),
-            [item.model_dump() for item in detail.tool_calls],
-            [item.model_dump() for item in detail.flag_results],
-        ),
-        media_type="text/markdown; charset=utf-8",
-    )
+    with get_conn() as conn:
+        get_challenge_or_404(conn, project_id, challenge_id)
+        markdown = _agent_writeup_markdown(conn, project_id)
+    return PlainTextResponse(markdown, media_type="text/markdown; charset=utf-8")
 
 
 @router.post(
@@ -212,7 +239,7 @@ def create_tool_call(project_id: str, challenge_id: str, body: CreateToolCallReq
     with get_conn() as conn:
         challenge = get_challenge_or_404(conn, project_id, challenge_id)
         spec = _challenge_to_spec(challenge)
-        allowed = spec.is_url_allowed(body.target)
+        allowed = body.tool_name in CLAUDE_CODE_TOOL_NAMES or spec.is_url_allowed(body.target)
         status = body.status if allowed else "blocked"
         tool_call_id = next_tool_call_id(conn, project_id)
         now = utcnow()
@@ -293,6 +320,76 @@ def create_flag_result(project_id: str, challenge_id: str, body: CreateFlagResul
         ).fetchone()
         assert row is not None
         return _flag_result_to_model(row)
+
+
+def _derive_agent_flag_results(
+    project_id: str,
+    challenge_id: str,
+    challenge: Row,
+    facts: list[Row],
+) -> list[FlagResult]:
+    derived: list[FlagResult] = []
+    seen: set[str] = set()
+    for row in facts:
+        if row["id"] in {"origin", "goal"}:
+            continue
+        validation = _validate_agent_fact_flag(
+            row["description"],
+            pattern=challenge["flag_pattern"],
+            source=row["id"],
+        )
+        if not validation.accepted or validation.flag in seen:
+            continue
+        seen.add(validation.flag or "")
+        evidence = validation.evidence
+        derived.append(
+            FlagResult(
+                id=f"agent-fr{len(derived) + 1:03d}",
+                project_id=project_id,
+                challenge_id=challenge_id,
+                accepted=True,
+                flag=validation.flag,
+                pattern=validation.pattern,
+                source=validation.source,
+                evidence_excerpt=evidence.excerpt if evidence else None,
+                start_offset=evidence.start_offset if evidence else None,
+                end_offset=evidence.end_offset if evidence else None,
+                created_at=challenge["completed_at"] or challenge["created_at"],
+            )
+        )
+    return derived
+
+
+def _validate_agent_fact_flag(description: str, *, pattern: str, source: str):
+    validation = validate_flag(description, pattern=pattern, source=source)
+    if validation.accepted or pattern == DEFAULT_FLAG_PATTERN:
+        return validation
+    return validate_flag(description, pattern=DEFAULT_FLAG_PATTERN, source=source)
+
+
+def _project_completion_time(intents) -> str | None:
+    completed = [intent.concluded_at for intent in intents if intent.to == "goal" and intent.concluded_at]
+    return completed[-1] if completed else None
+
+
+def _agent_writeup_markdown(conn, project_id: str) -> str:
+    row = conn.execute(
+        """
+        SELECT description FROM intents
+        WHERE project_id = ? AND to_fact_id = 'goal'
+        ORDER BY concluded_at DESC, created_at DESC
+        LIMIT 1
+        """,
+        (project_id,),
+    ).fetchone()
+    if row is None:
+        return "## Writeup\n\n暂无 agent 生成的中文 Writeup。项目完成后，Claude Code worker 会把解题报告写入最终完成结论。\n"
+    description = row["description"].strip()
+    if not description:
+        return "## Writeup\n\n最终完成结论为空，未能生成有效 Writeup。\n"
+    if description.startswith("##"):
+        return description.rstrip() + "\n"
+    return f"## Agent 生成 Writeup\n\n{description}\n"
 
 
 def _challenge_to_model(row: Row) -> ChallengeRun:

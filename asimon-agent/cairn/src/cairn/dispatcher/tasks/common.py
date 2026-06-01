@@ -3,7 +3,9 @@ from __future__ import annotations
 import logging
 import time
 import uuid
+import json
 from dataclasses import dataclass
+from typing import Any
 
 from cairn.dispatcher.config import WorkerConfig
 from cairn.dispatcher.protocol.client import CairnClient
@@ -140,6 +142,76 @@ def run_worker_process(
             lease.attach_process(None)
         if cancellation is not None:
             cancellation.attach_process(None)
+
+
+def record_worker_tool_events(
+    client: CairnClient,
+    project_id: str,
+    worker_name: str,
+    phase: str,
+    events: list[dict[str, Any]],
+) -> None:
+    if not events:
+        return
+    try:
+        challenges = client.list_challenges(project_id)
+    except Exception as exc:
+        LOG.warning("tool event record skipped project=%s worker=%s phase=%s error=%s", project_id, worker_name, phase, exc)
+        return
+    if not challenges:
+        LOG.info("tool event record skipped because project has no challenge project=%s worker=%s phase=%s", project_id, worker_name, phase)
+        return
+    challenge = challenges[-1]
+    for event in events:
+        tool_name = _compact_tool_text(str(event.get("tool_name") or "claude_tool"), 80)
+        tool_input = event.get("input") if isinstance(event.get("input"), dict) else {}
+        target = _tool_target(tool_name, tool_input)
+        summary = _tool_summary(worker_name, phase, tool_name, tool_input)
+        response = client.create_tool_call(
+            project_id,
+            challenge.id,
+            phase="act",
+            tool_name=tool_name,
+            target=target,
+            status="success",
+            summary=summary,
+        )
+        if not response.ok:
+            LOG.warning(
+                "tool event write failed project=%s challenge=%s worker=%s tool=%s status=%s body=%s",
+                project_id,
+                challenge.id,
+                worker_name,
+                tool_name,
+                response.status_code,
+                response.text,
+            )
+
+
+def _tool_target(tool_name: str, tool_input: dict[str, Any]) -> str:
+    for key in ("command", "file_path", "path", "pattern", "url"):
+        value = tool_input.get(key)
+        if isinstance(value, str) and value.strip():
+            return _compact_tool_text(value, 220)
+    if tool_input:
+        return _compact_tool_text(json.dumps(tool_input, ensure_ascii=False, sort_keys=True), 220)
+    return tool_name
+
+
+def _tool_summary(worker_name: str, phase: str, tool_name: str, tool_input: dict[str, Any]) -> str:
+    if tool_input:
+        payload = json.dumps(tool_input, ensure_ascii=False, sort_keys=True)
+        return _compact_tool_text(f"{worker_name} {phase} invoked Claude Code tool {tool_name}: {payload}", 700)
+    return f"{worker_name} {phase} invoked Claude Code tool {tool_name}"
+
+
+def _compact_tool_text(value: str, limit: int) -> str:
+    text = " ".join(value.split())
+    if not text:
+        return "unknown"
+    if len(text) <= limit:
+        return text
+    return text[: limit - 3].rstrip() + "..."
 
 
 def project_allows_conclude_fallback(client: CairnClient, project_id: str, *, worker_name: str, intent_id: str) -> bool:

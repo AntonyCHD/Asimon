@@ -34,7 +34,7 @@ class ChallengeSpec:
     title: str
     target_url: str
     goal: str
-    flag_pattern: str = r"flag\{[^}\s]{1,256}\}"
+    flag_pattern: str = r"FLAG\{[^}\s]{1,256}\}|flag\{[^}\s]{1,256}\}"
     allowed_hosts: tuple[str, ...] = field(default_factory=tuple)
     budget: ChallengeBudget = field(default_factory=ChallengeBudget)
 

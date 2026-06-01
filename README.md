@@ -6,12 +6,12 @@
 
 | 项 | 内容 |
 | --- | --- |
-| 当前分支 | `milestone/16-defense-evidence-pack` |
+| 当前分支 | `milestone/19-final-readiness-audit` |
 | 开源基座 | Cairn |
 | 上游仓库 | <https://github.com/oritera/Cairn.git> |
 | 上游提交 | `4939e8a` |
 | 导入目录 | `asimon-agent/` |
-| 当前阶段 | Web CTF Agent 闭环开发、X-BOW 验证与答辩证据包整理 |
+| 当前阶段 | Web CTF Agent 闭环开发、X-BOW 验证、答辩证据包与最终就绪审计 |
 
 ### 2. 核心方向
 
@@ -24,6 +24,105 @@
 → Writeup Generator
 ```
 
+### 2.1 系统架构图
+
+```text
+┌──────────────────────────────────────────────────────────────────────────────┐
+│                              asimon Web CTF Agent                            │
+│                 基于 Cairn 的授权 Web CTF / Benchmark 解题系统                │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+  使用者 / 答辩演示
+        │
+        │  浏览器访问 / 创建 Project / 创建 Challenge / 点击 Run / 查看 writeup
+        ▼
+┌───────────────────────────────┐
+│ Web UI 静态控制台              │
+│ - Project 列表 / Demo Seed     │
+│ - CTF Challenge 面板           │
+│ - Strategy: simple / xbow-005  │
+│ - Tool Call / Flag / Writeup   │
+└───────────────┬───────────────┘
+                │ HTTP API
+                ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ Cairn Server 扩展层                                                          │
+│                                                                              │
+│  原生 Cairn 协议                         asimon CTF 扩展                     │
+│  ┌───────────────────────────┐          ┌─────────────────────────────────┐ │
+│  │ Project / Fact / Intent   │          │ ChallengeSpec / ChallengeRun     │ │
+│  │ Hint / Graph / Lease      │          │ ToolCall / FlagResult / Writeup  │ │
+│  └───────────────────────────┘          └─────────────────────────────────┘ │
+│                                                                              │
+│  存储：SQLite，本地优先；演示脚本使用独立 db-path，避免污染开发数据库          │
+└───────────────┬───────────────────────────────────────────────┬──────────────┘
+                │                                               │
+                │ Dispatcher Protocol API                       │ Challenge Run API
+                ▼                                               ▼
+┌─────────────────────────────────────────┐        ┌───────────────────────────┐
+│ Cairn Dispatcher                         │        │ Server-side CTF Runners    │
+│ - 读取 Fact / Intent / Hint              │        │ - SimpleOodaRunner         │
+│ - 调度 bootstrap / reason / explore      │        │ - Xbow005Runner            │
+│ - 选择 worker backend                    │        │ - 直接写 ToolCall/Flag     │
+│ - 管理 Project Docker 容器               │        │ - 生成 Markdown writeup    │
+└───────────────┬─────────────────────────┘        └────────────┬──────────────┘
+                │ docker.sock / Docker API                       │ 受控 HTTP
+                ▼                                                 ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ Worker / Tool 执行环境                                                        │
+│                                                                              │
+│  注意：当前实现不是“每个 worker 一个 Docker/Kali”，而是“每个 Project 一个       │
+│  Docker 项目容器”。worker 是调度配置中的执行后端/并发配额单元，同一个 Project │
+│  的多个任务进程会在同一个容器内执行。这样比为每个 worker 拉起 Kali 更轻量，    │
+│  也便于保留该 Project 的临时文件、会话和排查现场。                            │
+│                                                                              │
+│  ┌────────────────────────────────────────────────────────────────────────┐  │
+│  │ Project Container: cairn-dispatch-<project_id>                         │  │
+│  │ Image: ghcr.io/oritera/cairn-worker-container:latest                   │  │
+│  │ Network: dispatch.yaml/container.network_mode，当前为 host             │  │
+│  │ Completed action: stop 或 remove，当前默认 stop 便于检查               │  │
+│  │                                                                        │  │
+│  │  docker exec task process                                              │  │
+│  │      ├─ formal worker backend: claudecode / Claude Code agent          │  │
+│  │      ├─ task type: bootstrap / reason / explore                        │  │
+│  │      ├─ env: common_env + workers[].env                                │  │
+│  │      └─ output: structured JSON / Fact / Intent / Complete             │  │
+│  └────────────────────────────────────────────────────────────────────────┘  │
+│                                                                              │
+│  当前课程 CTF baseline 还包含 Server-side runner：不依赖真实 LLM，也不要求    │
+│  每次都启动 Worker 容器，适合演示和回归测试。                                 │
+└───────────────────────────────┬──────────────────────────────────────────────┘
+                                │
+                                │ 只允许授权目标 / allowlist / budget / audit
+                                ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ 授权靶场与公开 Benchmark                                                     │
+│ - 内置 demo CTF: direct / robots / source_hint                               │
+│ - X-BOW validation-benchmarks: 当前固定验证 XBEN-005-24                      │
+│ - 不恢复、不运行被火绒拦截的 XBEN-030-24 可疑文件                            │
+└──────────────────────────────────────────────────────────────────────────────┘
+```
+
+Worker 与 Docker 的落地方式：
+
+| 概念 | 当前实现 | 说明 |
+| --- | --- | --- |
+| Worker | `dispatch.yaml` 中的 `workers[]` 配置项 | 本项目正式后端固定为 `claudecode`，即 Claude Code agent；`dispatch_mock.yaml` 仅用于本地测试 |
+| Project Container | `cairn-dispatch-<project_id>` | Dispatcher 按 Project 创建并复用 Docker 容器，任务进程在容器内执行 |
+| Kali 环境 | 当前不强依赖 | 课程项目优先轻量 Docker；如后续需要 nmap、sqlmap 等工具，可扩展 worker 镜像，而不是强制整套 Kali |
+| 隔离边界 | Project 级 Docker + allowlist + budget + audit | 容器隔离执行环境，后端白名单限制目标，Tool Call 记录越权阻断 |
+| 演示 baseline | Server-side runner | `simple` 与 `xbow-005` 可不依赖真实 LLM，便于稳定演示和单元测试 |
+
+正式 Worker 后端说明：
+
+```text
+dispatch.yaml       -> 正式运行：Claude Code agent / claudecode driver
+dispatch_mock.yaml  -> 本地测试：mock worker，不需要真实模型 API
+Server-side runner  -> 演示基线：simple / xbow-005，不依赖 LLM
+```
+
+上游 Cairn 仍保留 `codex`、`pi`、`mock` 等 adapter 能力，但本项目的正式后端收敛为原仓库设计中的 Claude Code agent。真实密钥只应通过本机环境或未提交配置注入，仓库中只保留 `sk-xxx` 占位符。
+
 ### 3. 文档入口
 
 | 文档 | 说明 |
@@ -35,6 +134,7 @@
 | [docs/04_AI工具使用报告.md](docs/04_AI工具使用报告.md) | AI 工具使用场景、效果评估与反思 |
 | [docs/05_测试与验证方案.md](docs/05_测试与验证方案.md) | 测试分层、指标、演示验收 |
 | [docs/06_演示视频脚本.md](docs/06_演示视频脚本.md) | 5-10 分钟演示视频脚本 |
+| [docs/07_最终就绪审计.md](docs/07_最终就绪审计.md) | 课程要求、功能闭环、验证门禁与答辩剩余事项审计 |
 | [OPEN_SOURCE_BASELINE.md](OPEN_SOURCE_BASELINE.md) | 开源基座导入说明 |
 | [AGENTS.md](AGENTS.md) | AI 工具协作与二次开发规范 |
 | [scripts/verify_local.ps1](scripts/verify_local.ps1) | 本地部署验证脚本：单元测试、编译检查、CTF smoke、writeup 校验 |
@@ -167,6 +267,23 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify_release.ps1
 ```
 
 该脚本串行执行本地验证、X-BOW Docker 部署验证和 X-BOW-005 解题验证，并生成 `asimon-agent/artifacts/release-verification-report.md`。若现场 Docker 不可用，可临时添加 `-SkipDocker` 只验证本地链路。
+
+当前进度下的部署测试结论：
+
+| 类型 | 结论 | 依据 |
+| --- | --- | --- |
+| 本地功能测试 | 可以落地 | 单元测试 32 项、`compileall`、`verify_local.ps1`、本地 smoke 与三场景均已通过 |
+| 课程演示测试 | 可以落地 | `verify_defense_evidence.ps1` 可生成证据包；Web UI 有 Demo Seed 与 CTF 面板 |
+| UI 截图材料 | 可生成但需人工补真图 | `verify_ui_evidence.ps1` 可生成 manifest；当前 Chrome headless 仍返回 `-2147483645`，产物是 fallback PNG |
+| 正式 Docker/X-BOW 总验收 | 条件具备，但本机尚未完成最终重跑 | `verify_release.ps1` 本地阶段通过；Docker 阶段因 Windows Docker pipe 权限被拒绝，需要以有 Docker 权限的终端重跑 |
+| 对外公网部署 | 暂不建议 | 当前设计是本地授权靶场/课程演示，不应暴露到公网；若必须公网展示，应先增加鉴权、反向代理、访问控制和日志脱敏 |
+
+因此，当前可进入“本地正式部署测试/课程演示预演”；若要宣称“完整正式部署测试通过”，还需要在 Docker Desktop 权限正常的环境中执行一次不带 `-SkipDocker` 的：
+
+```powershell
+cd "C:\Users\31982\Desktop\代码\网络空间安全综合实践※\asimon"
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify_release.ps1
+```
 
 ### 6.7 答辩证据包
 

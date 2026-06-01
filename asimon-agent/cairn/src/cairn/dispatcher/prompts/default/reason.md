@@ -12,9 +12,9 @@ When rejecting a task, return the following (under no circumstances should you r
 {"accepted": false, "reason": "..."}
 ```
 
-If Goal has been satisfied, return:
+If a valid flag has been confirmed and you have written a complete Chinese Markdown writeup, return:
 ```json
-{"accepted": true, "data": {"complete": {"from": ["f001"], "description": "..."}}}
+{"accepted": true, "data": {"complete": {"from": ["f001"], "description": "## Writeup\n\n..."}}}
 ```
 
 If Goal has not been satisfied but new intents should be proposed, return:
@@ -28,7 +28,10 @@ If Goal has not been satisfied and no new intent should currently be proposed, r
 ```
 
 ## Rules
-- First determine whether the facts already satisfy Goal. If they do, `data.complete.from` must come from `Valid facts`, and `data.complete.description` must explain why the currently confirmed results are sufficient to prove that Goal has been achieved.
+- First determine whether the facts contain a definitively valid flag and enough evidence to write a complete report. A valid flag alone is not sufficient for completion: completion requires both confirmed flag evidence and a complete Chinese Markdown writeup.
+- If completion is appropriate, `data.complete.from` must come from `Valid facts`, and `data.complete.description` must be the final Chinese Markdown writeup. Start it with `## Writeup`.
+- The final writeup must include at least: 题目信息、目标与范围、漏洞成因、关键利用步骤、Flag、复现步骤、修复建议.
+- When writing the final writeup, do not run additional tools only for formatting or prose. Use already confirmed evidence and produce the writeup directly.
 - If Goal is not satisfied, reflect on why it has not been reached, whether the task has drifted into the wrong direction, and whether a correct Intent should be proposed to course-correct.
 - Determine whether there are `Open Intents`, meaning intents that have already been declared but have not yet reached a conclusion. If there are open intents, compare the known clues in hints and facts to infer whether the current intents already cover all known clues, and whether new intents are necessary.
 - If `Open Intents` is empty, you must propose new intents.

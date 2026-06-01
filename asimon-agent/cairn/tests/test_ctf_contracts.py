@@ -17,6 +17,12 @@ class FlagValidatorTests(unittest.TestCase):
         self.assertIn("flag{demo_123}", result.evidence.excerpt)
         self.assertIn("\\n", result.evidence.excerpt)
 
+    def test_default_pattern_accepts_uppercase_flag_prefix(self) -> None:
+        result = validate_flag("private response contains FLAG{upper_ok}")
+
+        self.assertTrue(result.accepted)
+        self.assertEqual(result.flag, "FLAG{upper_ok}")
+
     def test_custom_pattern_supports_ctf_style_prefix(self) -> None:
         result = validate_flag("hit ASIMON{stage_one}", pattern=r"ASIMON\{[a-z_]+\}")
 

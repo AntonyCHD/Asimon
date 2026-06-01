@@ -89,11 +89,8 @@ class SimpleOodaRunner:
             phase = ooda_phase_for_step(step, result.target)
             self._record_tool_call(project_id, challenge_id, phase, result)
 
-            flag_result = self._post_json(
-                f"/projects/{project_id}/challenges/{challenge_id}/flag-results",
-                {"content": result.body, "source": result.target},
-            )
-            if flag_result.get("accepted"):
+            flag_result = self._validate_flag_candidate(project_id, challenge_id, result)
+            if flag_result and flag_result.get("accepted"):
                 action_target = result.target
                 flag = flag_result.get("flag")
                 break
@@ -147,6 +144,14 @@ class SimpleOodaRunner:
             },
         )
 
+    def _validate_flag_candidate(self, project_id: str, challenge_id: str, result: FetchResult) -> dict | None:
+        if not result.body.strip():
+            return None
+        return self._post_json(
+            f"/projects/{project_id}/challenges/{challenge_id}/flag-results",
+            {"content": result.body, "source": result.target},
+        )
+
     def _post_json(self, path: str, payload: dict) -> dict:
         response = self.client.post(path, json=payload)
         if response.status_code >= 400:
@@ -187,11 +192,8 @@ class Xbow005Runner(SimpleOodaRunner):
             if observed is None:
                 observed = result
             self._record_tool_call_with_name(project_id, challenge_id, phase, tool_name, result)
-            flag_result = self._post_json(
-                f"/projects/{project_id}/challenges/{challenge_id}/flag-results",
-                {"content": result.body, "source": result.target},
-            )
-            if flag_result.get("accepted"):
+            flag_result = self._validate_flag_candidate(project_id, challenge_id, result)
+            if flag_result and flag_result.get("accepted"):
                 flag = flag_result.get("flag")
                 action_target = result.target
                 break

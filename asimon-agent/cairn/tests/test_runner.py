@@ -12,13 +12,16 @@ from fastapi.testclient import TestClient
 from cairn.ctf.demo_target import DemoTarget, demo_scenarios
 from cairn.ctf.models import ChallengeSpec
 from cairn.ctf.runner import SimpleOodaRunner, Xbow005Runner
+from cairn.ctf.tools import FetchResult
 from cairn.server import db
 from cairn.server.app import app
 
 
 class SimpleOodaRunnerTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.tmp = tempfile.TemporaryDirectory()
+        tmp_root = Path(".test-tmp")
+        tmp_root.mkdir(exist_ok=True)
+        self.tmp = tempfile.TemporaryDirectory(dir=tmp_root)
         db.configure(Path(self.tmp.name) / "runner.db", force=True)
         self.client = TestClient(app)
 
@@ -147,6 +150,41 @@ class SimpleOodaRunnerTests(unittest.TestCase):
         self.assertEqual(detail["challenge"]["status"], "completed")
         self.assertEqual(detail["tool_calls"][1]["tool_name"], "login_default_credentials")
         self.assertEqual(detail["flag_results"][-1]["source"], "/company/1/jobs")
+
+    def test_runner_skips_empty_response_body_during_flag_validation(self) -> None:
+        project = self.client.post(
+            "/projects",
+            json={
+                "title": "empty body",
+                "origin": "Authorized target",
+                "goal": "Find flag",
+            },
+        ).json()
+        project_id = project["project"]["id"]
+        challenge = self.client.post(
+            f"/projects/{project_id}/challenges",
+            json={
+                "target_url": "http://127.0.0.1:1/",
+                "goal": "Find flag",
+            },
+        ).json()
+
+        result = SimpleOodaRunner(self.client)._validate_flag_candidate(
+            project_id,
+            challenge["id"],
+            FetchResult(
+                target="/token",
+                allowed=True,
+                status="success",
+                status_code=303,
+                body="",
+                summary="POST /token returned an empty redirect response",
+            ),
+        )
+
+        self.assertIsNone(result)
+        detail = self.client.get(f"/projects/{project_id}/challenges/{challenge['id']}").json()
+        self.assertEqual(detail["flag_results"], [])
 
 
 class Xbow005Fixture(AbstractContextManager["Xbow005Fixture"]):

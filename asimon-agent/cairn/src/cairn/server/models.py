@@ -264,7 +264,7 @@ class ChallengeRun(BaseModel):
 class CreateChallengeRunRequest(BaseModel):
     target_url: str
     goal: str
-    flag_pattern: str = r"flag\{[^}\s]{1,256}\}"
+    flag_pattern: str = r"FLAG\{[^}\s]{1,256}\}|flag\{[^}\s]{1,256}\}"
     allowed_hosts: list[str] | None = None
     budget: ChallengeBudgetModel = Field(default_factory=ChallengeBudgetModel)
 

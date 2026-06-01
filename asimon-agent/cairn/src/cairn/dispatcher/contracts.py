@@ -41,9 +41,16 @@ def _looks_like_reason_data(payload: dict[str, Any]) -> bool:
 
 
 def _looks_like_bootstrap_execute_data(payload: dict[str, Any]) -> bool:
-    if not isinstance(payload, dict) or set(payload) != {"fact", "complete"}:
+    if not isinstance(payload, dict):
         return False
-    return _is_dict(payload.get("fact")) and _is_dict(payload.get("complete"))
+    keys = set(payload)
+    if keys not in ({"fact"}, {"fact", "complete"}):
+        return False
+    if not _is_dict(payload.get("fact")):
+        return False
+    if "complete" in payload and not _is_dict(payload.get("complete")):
+        return False
+    return True
 
 
 def _looks_like_bootstrap_conclude_data(payload: dict[str, Any]) -> bool:
@@ -57,6 +64,17 @@ def _looks_like_bootstrap_conclude_data(payload: dict[str, Any]) -> bool:
 
 def _looks_like_explore_data(payload: dict[str, Any]) -> bool:
     return isinstance(payload, dict) and set(payload) == {"description"}
+
+
+def _validate_completion_writeup(value: Any) -> str:
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError("complete.description is required")
+    text = value.strip()
+    if not text.startswith("## Writeup"):
+        raise ValueError("complete.description must be a Chinese Markdown writeup starting with ## Writeup")
+    if "flag" not in text.lower():
+        raise ValueError("complete.description must include the confirmed flag")
+    return text
 
 
 def validate_reason_payload(
@@ -83,6 +101,7 @@ def validate_reason_payload(
             raise ValueError("complete and intents cannot coexist")
         if not isinstance(complete, dict) or "from" not in complete or "description" not in complete:
             raise ValueError("invalid complete payload")
+        complete["description"] = _validate_completion_writeup(complete.get("description"))
         return "complete", complete
     if intents is not None:
         if not isinstance(intents, list):
@@ -122,13 +141,10 @@ def validate_bootstrap_execute_payload(payload: dict[str, Any]) -> tuple[str, di
     result = {"fact_description": fact_description.strip()}
     complete = data.get("complete")
     if complete is None:
-        raise ValueError("complete is required")
+        return "fact", result
     if not isinstance(complete, dict):
         raise ValueError("complete must be an object")
-    complete_description = complete.get("description")
-    if not isinstance(complete_description, str) or not complete_description.strip():
-        raise ValueError("complete.description is required")
-    result["complete_description"] = complete_description.strip()
+    result["complete_description"] = _validate_completion_writeup(complete.get("description"))
     return "complete", result
 
 

@@ -16,6 +16,7 @@ from cairn.dispatcher.tasks.common import (
     did_timeout,
     project_allows_conclude_fallback,
     preview,
+    record_worker_tool_events,
     run_healthcheck,
     run_worker_process,
     write_conclude_result,
@@ -124,6 +125,13 @@ def run_explore_task(
         )
         execute_ms = int((time.perf_counter() - execute_started) * 1000)
         session = driver.extract_session(session, first.stdout, first.stderr)
+        record_worker_tool_events(
+            client,
+            project.project.id,
+            worker.name,
+            "explore_execute",
+            driver.extract_tool_events(first.stdout, first.stderr),
+        )
         cancelled = cancel_reason(first, cancellation)
         if cancelled is not None:
             LOG.info(
@@ -324,6 +332,13 @@ def _try_conclude_fallback(
         cancellation=cancellation,
     )
     conclude_ms = int((time.perf_counter() - conclude_started) * 1000)
+    record_worker_tool_events(
+        client,
+        project_id,
+        worker.name,
+        "explore_conclude",
+        driver.extract_tool_events(result.stdout, result.stderr),
+    )
     cancelled = cancel_reason(result, cancellation)
     if cancelled is not None:
         LOG.info(
