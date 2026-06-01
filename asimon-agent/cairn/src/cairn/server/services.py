@@ -12,9 +12,21 @@ def utcnow() -> str:
 
 
 def next_project_id(conn: sqlite3.Connection) -> str:
-    conn.execute("UPDATE counters SET value = value + 1 WHERE name = 'project'")
-    row = conn.execute("SELECT value FROM counters WHERE name = 'project'").fetchone()
-    return f"proj_{row['value']:03d}"
+    rows = conn.execute("SELECT id FROM projects WHERE id GLOB 'proj_[0-9][0-9][0-9]'").fetchall()
+    used = set()
+    for row in rows:
+        try:
+            used.add(int(row["id"].split("_", 1)[1]))
+        except (IndexError, ValueError):
+            continue
+    next_value = 1
+    while next_value in used:
+        next_value += 1
+    conn.execute(
+        "UPDATE counters SET value = MAX(value, ?) WHERE name = 'project'",
+        (next_value,),
+    )
+    return f"proj_{next_value:03d}"
 
 
 def _next_scoped_id(

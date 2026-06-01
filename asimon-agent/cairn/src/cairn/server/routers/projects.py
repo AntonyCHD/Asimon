@@ -1,3 +1,5 @@
+import subprocess
+
 from fastapi import APIRouter, HTTPException
 
 from cairn.server.db import get_conn
@@ -39,6 +41,21 @@ from cairn.server.services import (
 )
 
 router = APIRouter(tags=["projects"])
+
+
+def cleanup_project_worker_container(project_id: str) -> bool:
+    name = f"cairn-dispatch-{project_id}"
+    try:
+        result = subprocess.run(
+            ["docker", "rm", "-f", name],
+            capture_output=True,
+            text=True,
+            timeout=10,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return result.returncode == 0
 
 
 @router.get("/projects", response_model=list[ProjectSummary])
@@ -141,6 +158,7 @@ def delete_project(project_id: str):
     with get_conn() as conn:
         get_project_or_404(conn, project_id)
         conn.execute("DELETE FROM projects WHERE id = ?", (project_id,))
+    cleanup_project_worker_container(project_id)
 
 
 @router.put("/projects/{project_id}/title", response_model=ProjectMeta)

@@ -3,6 +3,7 @@ from __future__ import annotations
 import unittest
 import uuid
 from pathlib import Path
+from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
@@ -81,6 +82,25 @@ class ChallengeApiTests(unittest.TestCase):
         list_response = self.client.get(f"/projects/{self.project_id}/challenges")
         self.assertEqual(list_response.status_code, 200, list_response.text)
         self.assertEqual([item["id"] for item in list_response.json()], ["cr001"])
+
+    def test_delete_project_reuses_project_id_and_cleans_worker_container(self) -> None:
+        with patch("cairn.server.routers.projects.cleanup_project_worker_container") as cleanup:
+            delete_response = self.client.delete(f"/projects/{self.project_id}")
+
+        self.assertEqual(delete_response.status_code, 204, delete_response.text)
+        cleanup.assert_called_once_with(self.project_id)
+
+        response = self.client.post(
+            "/projects",
+            json={
+                "title": "reused id",
+                "origin": "Target is http://127.0.0.1:8081",
+                "goal": "Find a valid flag",
+            },
+        )
+
+        self.assertEqual(response.status_code, 201, response.text)
+        self.assertEqual(response.json()["project"]["id"], self.project_id)
 
     def test_tool_call_records_allowlist_decision(self) -> None:
         challenge_id = self._create_challenge()

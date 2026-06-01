@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Cairn</title>
-<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+<title>Asimon</title>
+<link rel="icon" href="/static/asimon-logo.png" type="image/png">
 <script src="/static/vendor/tailwindcss.js"></script>
 <script src="/static/vendor/dagre.min.js"></script>
 <script src="/static/vendor/cytoscape.min.js"></script>
@@ -21,6 +21,15 @@
   ::-webkit-scrollbar-track { background: transparent; }
   ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
   .overlay { background: rgba(15,23,42,0.25); backdrop-filter: blur(6px); }
+  .modal-sheet {
+    animation: modalSheetIn 260ms cubic-bezier(.2,.8,.2,1);
+  }
+  .soft-reveal {
+    animation: softReveal 220ms cubic-bezier(.2,.8,.2,1);
+  }
+  .chevron-turn {
+    transition: transform 220ms cubic-bezier(.2,.8,.2,1);
+  }
   .timeline-flash { animation: timelineFlash 1s ease-out; }
   .reason-chip-running { animation: reasonChipGlow 1.8s ease-in-out infinite; }
   .intent-chip-running { animation: intentChipGlow 1.8s ease-in-out infinite; }
@@ -212,6 +221,14 @@
     0%, 100% { opacity: 0.72; }
     50% { opacity: 1; }
   }
+  @keyframes modalSheetIn {
+    0% { opacity: 0; transform: translateY(16px) scale(.98); }
+    100% { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  @keyframes softReveal {
+    0% { opacity: 0; transform: translateY(-6px); }
+    100% { opacity: 1; transform: translateY(0); }
+  }
 </style>
 <script>
   tailwind.config = {
@@ -233,9 +250,9 @@
   <header class="bg-white/80 backdrop-blur border-b border-slate-200/60 px-4 py-2.5 flex items-center gap-3 shrink-0">
     <div class="flex items-center gap-2.5 min-w-0">
       <div class="h-8 w-8 rounded-lg border border-slate-200 bg-white shadow-sm shadow-slate-200/40 flex items-center justify-center shrink-0 overflow-hidden">
-        <img src="/static/favicon.svg" alt="" class="w-5 h-5 block">
+        <img src="/static/asimon-logo.png" alt="" class="w-5 h-5 block">
       </div>
-      <span class="font-semibold text-slate-700 tracking-tight">Cairn</span>
+      <span class="font-semibold text-slate-700 tracking-tight">Asimon</span>
     </div>
     <div class="flex-1"></div>
     <div class="flex items-center rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-[11px] font-medium shrink-0" role="group" aria-label="Language switch">
@@ -269,14 +286,6 @@
         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M6 6h12v12H6z"/></svg>
         <span x-text="isStoppingAllProjects ? t('stopping') : t('stopActive')"></span>
       </button>
-      <button type="button"
-        @click="seedDemoWorkspace()"
-        :disabled="isSeedingDemo"
-        class="h-7 px-2.5 rounded-lg border border-teal-200 text-xs text-teal-700 hover:bg-teal-50 transition inline-flex items-center gap-1.5 shrink-0 disabled:cursor-not-allowed disabled:opacity-40"
-        :title="t('demoSeedTitle')">
-        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M4 19.5V4.5A2.5 2.5 0 0 1 6.5 2H20v18H6.5A2.5 2.5 0 0 1 4 17.5"/><path d="M8 7h7"/><path d="M8 11h8"/><path d="M8 15h5"/></svg>
-        <span x-text="isSeedingDemo ? t('seeding') : t('demoSeed')"></span>
-      </button>
     </div>
     <div class="flex items-center gap-1.5">
       <button @click="showNewProject = true" class="h-7 px-2.5 rounded-lg border border-brand-200 text-xs text-brand-600 hover:bg-brand-50 transition inline-flex items-center gap-1.5">
@@ -300,16 +309,13 @@
         <div class="w-full max-w-xl rounded-2xl border border-slate-200 bg-white p-6 text-left shadow-sm">
           <div class="flex items-start gap-4">
             <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-slate-50">
-              <img src="/static/favicon.svg" alt="" class="h-7 w-7 opacity-60">
+              <img src="/static/asimon-logo.png" alt="" class="h-7 w-7 opacity-70">
             </div>
             <div class="min-w-0 flex-1">
               <p class="text-base font-semibold text-slate-700" x-text="t('emptyProjectsTitle')"></p>
               <p class="mt-1 text-sm leading-6 text-slate-500" x-text="t('emptyProjectsBody')"></p>
               <div class="mt-4 flex flex-wrap gap-2">
-                <button type="button" @click="seedDemoWorkspace()" :disabled="isSeedingDemo" class="h-9 rounded-xl bg-slate-800 px-3 text-sm font-medium text-white transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40">
-                  <span x-text="isSeedingDemo ? t('creatingDemo') : t('createDemoWorkspace')"></span>
-                </button>
-                <button type="button" @click="showNewProject = true" class="h-9 rounded-xl border border-slate-200 px-3 text-sm font-medium text-slate-600 transition hover:bg-slate-50" x-text="t('manualProject')"></button>
+                <button type="button" @click="showNewProject = true" class="h-9 rounded-xl bg-slate-900 px-3 text-sm font-medium text-white transition hover:bg-slate-800" x-text="t('manualProject')"></button>
               </div>
             </div>
           </div>
@@ -537,6 +543,15 @@
           <option value="elk_tb">ELK ↓</option>
           <option value="elk_lr">ELK →</option>
         </select>
+      </div>
+      <div class="absolute top-12 left-3 z-10 rounded-xl border border-slate-200/70 bg-white/92 px-3 py-2 shadow-sm backdrop-blur">
+        <div class="mb-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-400" x-text="t('graphLegend')"></div>
+        <div class="grid grid-cols-2 gap-x-3 gap-y-1.5 text-[11px] text-slate-500">
+          <span class="inline-flex items-center gap-1.5"><i class="h-2.5 w-2.5 rounded-full border border-teal-400 bg-teal-50"></i><span x-text="t('legendKnownFact')"></span></span>
+          <span class="inline-flex items-center gap-1.5"><i class="h-2.5 w-2.5 rounded-full border border-rose-400 bg-rose-50"></i><span x-text="t('legendGoal')"></span></span>
+          <span class="inline-flex items-center gap-1.5"><i class="h-1.5 w-5 rounded-full bg-amber-400"></i><span x-text="t('legendRunning')"></span></span>
+          <span class="inline-flex items-center gap-1.5"><i class="h-1.5 w-5 rounded-full border border-dashed border-slate-400"></i><span x-text="t('legendOpen')"></span></span>
+        </div>
       </div>
 
       <template x-if="project.project.reason">
@@ -894,35 +909,8 @@
                   <button type="button" @click="downloadChallengeWriteup(selectedChallengeDetail.challenge.id)" class="h-7 px-2.5 rounded-lg border border-slate-200 text-xs text-slate-500 hover:bg-slate-50 transition" x-text="t('download')"></button>
                 </div>
               </div>
-              <div x-show="writeupMode === 'preview'" class="min-h-72 max-h-[54vh] overflow-auto rounded-xl border border-slate-200 bg-white p-4 text-sm leading-6 text-slate-700" x-html="renderMarkdown(challengeWriteup || t('emptyWriteup'))"></div>
+              <div x-show="writeupMode === 'preview'" class="writeup-prose min-h-72 max-h-[54vh] overflow-auto rounded-xl border border-slate-200 bg-white px-5 py-4 text-sm leading-7 text-slate-700 shadow-inner shadow-slate-100/60" x-html="renderMarkdown(challengeWriteup || t('emptyWriteup'))"></div>
               <textarea x-show="writeupMode === 'edit'" x-model="challengeWriteup" rows="18" class="w-full min-h-72 rounded-xl border border-slate-200 bg-slate-950 p-3 font-mono text-xs leading-relaxed text-slate-100 focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100"></textarea>
-            </div>
-          </section>
-        </template>
-        <template x-if="selectedNode && selectedNode.type === 'tool' && selectedNode.call">
-          <section class="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
-            <div class="px-4 py-3 border-b border-slate-100 bg-slate-50/80">
-              <div class="flex items-center justify-between gap-3">
-                <div class="min-w-0">
-                  <div class="font-mono text-xs font-semibold text-slate-700" x-text="`${selectedNode.call.phase}/${selectedNode.call.tool_name}`"></div>
-                  <div class="mt-1 text-[11px] text-slate-400" x-text="formatTime(selectedNode.call.created_at)"></div>
-                </div>
-                <span class="rounded-md px-2 py-0.5 text-[10px] font-semibold" :class="selectedNode.call.allowed ? 'bg-teal-50 text-teal-700' : 'bg-rose-50 text-rose-600'" x-text="selectedNode.call.allowed ? t('allowed') : t('blocked')"></span>
-              </div>
-            </div>
-            <div class="p-4 space-y-3 text-xs">
-              <div>
-                <div class="mb-1 text-[10px] font-semibold uppercase tracking-widest text-slate-400">Target</div>
-                <p class="font-mono text-slate-700 break-all" x-text="selectedNode.call.target"></p>
-              </div>
-              <div>
-                <div class="mb-1 text-[10px] font-semibold uppercase tracking-widest text-slate-400">Summary</div>
-                <p class="text-slate-600 leading-relaxed whitespace-pre-wrap break-words" x-text="selectedNode.call.summary"></p>
-              </div>
-              <div class="grid grid-cols-2 gap-2">
-                <div class="rounded-xl border border-slate-200 bg-slate-50 p-2"><div class="text-[10px] uppercase tracking-wide text-slate-400">Status</div><div class="mt-1 font-medium text-slate-700" x-text="selectedNode.call.status"></div></div>
-                <div class="rounded-xl border border-slate-200 bg-slate-50 p-2"><div class="text-[10px] uppercase tracking-wide text-slate-400">ID</div><div class="mt-1 font-mono text-slate-700" x-text="selectedNode.call.id"></div></div>
-              </div>
             </div>
           </section>
         </template>
@@ -952,36 +940,25 @@
             <template x-if="selectedIntentRecord() && selectedIntentToolCalls().length === 0">
               <p class="rounded-2xl border border-dashed border-slate-200 bg-white/80 px-5 py-8 text-center text-sm text-slate-300" x-text="t('noIntentToolCalls')"></p>
             </template>
-            <template x-if="selectedToolCall && selectedIntentToolCalls().some(call => call.id === selectedToolCall.id)">
-              <section class="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
-                <div class="px-4 py-3 border-b border-slate-100 bg-slate-50/80 flex items-start justify-between gap-3">
-                  <div class="min-w-0">
-                    <div class="font-mono text-xs font-semibold text-slate-700" x-text="`${selectedToolCall.phase}/${selectedToolCall.tool_name}`"></div>
-                    <div class="mt-1 text-[11px] text-slate-400" x-text="formatTime(selectedToolCall.created_at)"></div>
+                        <template x-for="call in selectedIntentToolCalls()" :key="call.id">
+              <div class="rounded-xl border bg-white shadow-sm transition" :class="selectedToolCall && selectedToolCall.id === call.id ? 'border-brand-300 bg-brand-50/60' : 'border-slate-200'">
+                <button type="button" @click="openToolCallDetail(call)" class="w-full p-3 text-left transition hover:bg-slate-50/80">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-mono text-xs font-semibold text-slate-700" x-text="`${call.phase}/${call.tool_name}`"></span>
+                    <span class="rounded-md px-2 py-0.5 text-[10px] font-semibold" :class="call.allowed ? 'bg-teal-50 text-teal-700' : 'bg-rose-50 text-rose-600'" x-text="call.allowed ? t('allowed') : t('blocked')"></span>
                   </div>
-                  <span class="rounded-md px-2 py-0.5 text-[10px] font-semibold" :class="selectedToolCall.allowed ? 'bg-teal-50 text-teal-700' : 'bg-rose-50 text-rose-600'" x-text="selectedToolCall.allowed ? t('allowed') : t('blocked')"></span>
-                </div>
-                <div class="p-4 space-y-3 text-xs">
-                  <div>
-                    <div class="mb-1 text-[10px] font-semibold uppercase tracking-widest text-slate-400">Target</div>
-                    <p class="font-mono text-slate-700 break-all" x-text="selectedToolCall.target"></p>
+                  <p class="mt-1 text-xs text-slate-500 break-all" x-text="call.target"></p>
+                  <p class="mt-1 line-clamp-2 text-xs text-slate-400" x-text="call.summary"></p>
+                </button>
+                <div x-show="selectedToolCall && selectedToolCall.id === call.id" class="soft-reveal border-t border-slate-100 bg-white/90 p-3 text-xs">
+                  <div class="mb-2 grid grid-cols-2 gap-2">
+                    <div class="rounded-lg border border-slate-200 bg-slate-50 p-2"><div class="text-[10px] uppercase tracking-widest text-slate-400">Status</div><div class="mt-1 font-medium text-slate-700" x-text="call.status"></div></div>
+                    <div class="rounded-lg border border-slate-200 bg-slate-50 p-2"><div class="text-[10px] uppercase tracking-widest text-slate-400">ID</div><div class="mt-1 font-mono text-slate-700" x-text="call.id"></div></div>
                   </div>
-                  <div>
-                    <div class="mb-1 text-[10px] font-semibold uppercase tracking-widest text-slate-400">Summary</div>
-                    <p class="text-slate-600 leading-relaxed whitespace-pre-wrap break-words" x-text="selectedToolCall.summary"></p>
-                  </div>
+                  <div class="mb-2"><div class="mb-1 text-[10px] font-semibold uppercase tracking-widest text-slate-400">Target</div><p class="font-mono text-slate-700 break-all" x-text="call.target"></p></div>
+                  <div><div class="mb-1 text-[10px] font-semibold uppercase tracking-widest text-slate-400">Summary</div><p class="whitespace-pre-wrap break-words leading-relaxed text-slate-600" x-text="call.summary"></p></div>
                 </div>
-              </section>
-            </template>
-            <template x-for="call in selectedIntentToolCalls()" :key="call.id">
-              <button type="button" @click="openToolCallDetail(call)" class="w-full rounded-xl border p-3 text-left shadow-sm transition hover:bg-slate-50" :class="selectedToolCall && selectedToolCall.id === call.id ? 'border-brand-300 bg-brand-50/60' : 'border-slate-200 bg-white'">
-                <div class="flex items-center justify-between gap-2">
-                  <span class="font-mono text-xs font-semibold text-slate-700" x-text="`${call.phase}/${call.tool_name}`"></span>
-                  <span class="rounded-md px-2 py-0.5 text-[10px] font-semibold" :class="call.allowed ? 'bg-teal-50 text-teal-700' : 'bg-rose-50 text-rose-600'" x-text="call.allowed ? t('allowed') : t('blocked')"></span>
-                </div>
-                <p class="mt-1 text-xs text-slate-500 break-all" x-text="call.target"></p>
-                <p class="mt-1 line-clamp-2 text-xs text-slate-400" x-text="call.summary"></p>
-              </button>
+              </div>
             </template>
           </section>
         </template>
@@ -994,45 +971,90 @@
 <!-- ═══════════ MODALS ═══════════ -->
 
 <!-- New Project -->
-<div x-show="showNewProject" x-cloak class="fixed inset-0 z-50 flex items-center justify-center overlay" @click.self="showNewProject = false">
-  <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg p-6 border border-slate-200/60" @click.stop>
-    <h3 class="text-base font-semibold text-slate-700 mb-4" x-text="t('newProject')"></h3>
-    <div class="space-y-3">
-      <input x-model="newProject.title" :placeholder="t('projectTitlePlaceholder')" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-100 focus:border-brand-400 transition placeholder:text-slate-300">
-      <div class="grid grid-cols-2 gap-2">
-        <input x-model="newProject.target_url" :placeholder="t('targetUrlPlaceholder')" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-100 focus:border-brand-400 transition placeholder:text-slate-300">
-        <input x-model="newProject.challenge_type" :placeholder="t('challengeTypePlaceholder')" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-100 focus:border-brand-400 transition placeholder:text-slate-300">
-      </div>
-      <select x-model="newProject.model" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-100 focus:border-brand-400 transition" :title="t('model')">
-        <option value="deepseek-v4-flash">deepseek-v4-flash</option>
-        <option value="deepseek-v4-pro">deepseek-v4-pro</option>
-      </select>
-      <input x-model="newProject.allowed_hosts" :placeholder="t('allowedHostsPlaceholder')" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-100 focus:border-brand-400 transition placeholder:text-slate-300">
-      <input x-model="newProject.flag_pattern" :placeholder="t('flagPatternPlaceholder')" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm font-mono focus:outline-none focus:ring-2 focus:ring-brand-100 focus:border-brand-400 transition placeholder:text-slate-300">
-      <div class="flex items-center justify-between">
-        <span class="text-[11px] text-slate-400 font-medium uppercase tracking-wider" x-text="t('projectFacts')"></span>
-        <button type="button" @click="refreshGeneratedProjectFacts()" class="text-[11px] text-brand-500 hover:text-brand-600 font-medium" x-text="t('regenerateFacts')"></button>
-      </div>
-      <textarea x-model="newProject.origin" :placeholder="t('originPlaceholder')" rows="3" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-100 focus:border-brand-400 transition placeholder:text-slate-300"></textarea>
-      <textarea x-model="newProject.goal" :placeholder="t('goalPlaceholder')" rows="3" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-100 focus:border-brand-400 transition placeholder:text-slate-300"></textarea>
-      <div class="grid grid-cols-3 gap-2">
-        <input x-model.number="newProject.budget.max_rounds" type="number" min="1" class="px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-100 focus:border-brand-400 transition" :title="t('maxRounds')">
-        <input x-model.number="newProject.budget.max_tool_calls" type="number" min="1" class="px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-100 focus:border-brand-400 transition" :title="t('maxToolCalls')">
-        <input x-model.number="newProject.budget.max_seconds" type="number" min="1" class="px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-100 focus:border-brand-400 transition" :title="t('maxSeconds')">
-      </div>
-
+<div x-show="showNewProject" x-cloak class="fixed inset-0 z-50 flex items-center justify-center overlay">
+  <div class="modal-sheet max-h-[90vh] w-full max-w-2xl overflow-hidden rounded-2xl border border-slate-200/70 bg-white shadow-2xl" @click.stop>
+    <div class="flex items-start justify-between gap-4 border-b border-slate-100 px-6 py-4">
       <div>
-        <div class="flex items-center justify-between mb-2">
-          <span class="text-[11px] text-slate-400 font-medium uppercase tracking-wider" x-text="language === 'zh' ? '提示（可选）' : 'Hints (optional)'"></span>
-          <button type="button" @click="newProject.hints.push({ content: '' })" class="text-[11px] text-brand-500 hover:text-brand-600 font-medium" x-text="`+ ${t('add')}`"></button>
-        </div>
-        <template x-for="(hint, idx) in newProject.hints" :key="idx">
-          <div class="flex gap-2 mb-2">
-            <input x-model="hint.content" :placeholder="language === 'zh' ? '提示内容' : 'Hint content'" class="flex-1 px-3 py-1.5 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-100 focus:border-brand-400 transition placeholder:text-slate-300">
-            <button type="button" @click="newProject.hints.splice(idx, 1)" x-show="newProject.hints.length > 1" class="px-2 text-slate-300 hover:text-red-400 transition text-sm">&times;</button>
+        <h3 class="text-base font-semibold text-slate-800" x-text="t('newProject')"></h3>
+        <p class="mt-1 text-xs text-slate-400" x-text="t('newProjectSubtitle')"></p>
+      </div>
+      <button type="button" @click="showNewProject = false" class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-400 transition hover:bg-slate-50 hover:text-slate-600" :aria-label="t('cancel')">&times;</button>
+    </div>
+    <div class="max-h-[70vh] overflow-y-auto px-6 py-5">
+      <div class="grid gap-4">
+        <label class="block">
+          <span class="mb-1.5 block text-xs font-medium text-slate-600" x-text="t('projectTitleLabel')"></span>
+          <input x-model="newProject.title" :placeholder="t('projectTitlePlaceholder')" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm transition placeholder:text-slate-300 focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100">
+        </label>
+        <label class="block">
+          <span class="mb-1.5 block text-xs font-medium text-slate-600" x-text="t('targetUrlLabel')"></span>
+          <input x-model="newProject.target_url" :placeholder="t('targetUrlPlaceholder')" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm transition placeholder:text-slate-300 focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100">
+        </label>
+        <div>
+          <div class="mb-1.5 flex items-center justify-between">
+            <span class="text-xs font-medium text-slate-600" x-text="t('allowedHostsLabel')"></span>
+            <button type="button" @click="addAllowedHost()" class="text-[11px] font-medium text-brand-500 transition hover:text-brand-600" x-text="`+ ${t('add')}`"></button>
           </div>
-        </template>
-        <p class="text-[11px] text-slate-400"><span x-text="language === 'zh' ? '提示创建者使用本地操作者：' : 'Hint creator uses local actor: '"></span><span class="font-medium text-slate-600" x-text="actorName()"></span></p>
+          <div class="space-y-2">
+            <template x-for="(host, idx) in newProject.allowed_hosts" :key="idx">
+              <div class="flex gap-2">
+                <input x-model="host.value" :placeholder="t('allowedHostPlaceholder')" class="min-w-0 flex-1 rounded-xl border border-slate-200 px-3 py-2 text-sm transition placeholder:text-slate-300 focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100">
+                <button type="button" @click="removeAllowedHost(idx)" :disabled="newProject.allowed_hosts.length <= 1" class="h-10 w-10 rounded-xl border border-slate-200 text-slate-300 transition hover:bg-rose-50 hover:text-rose-500 disabled:cursor-not-allowed disabled:opacity-30">&times;</button>
+              </div>
+            </template>
+          </div>
+          <p class="mt-1.5 text-[11px] text-slate-400" x-text="t('allowedHostsHelp')"></p>
+        </div>
+        <button type="button" @click="showNewProjectAdvanced = !showNewProjectAdvanced" class="flex h-9 items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm font-medium text-slate-600 transition hover:bg-white">
+          <span x-text="t('advancedConfig')"></span>
+          <svg class="chevron-turn h-4 w-4" :class="showNewProjectAdvanced ? 'rotate-180' : ''" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <div x-show="showNewProjectAdvanced" class="soft-reveal grid gap-4 rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
+          <label class="block">
+            <span class="mb-1.5 block text-xs font-medium text-slate-600" x-text="t('challengeTypeLabel')"></span>
+            <input x-model="newProject.challenge_type" :placeholder="t('challengeTypePlaceholder')" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm transition placeholder:text-slate-300 focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100">
+          </label>
+          <label class="block">
+            <span class="mb-1.5 block text-xs font-medium text-slate-600" x-text="t('originLabelInput')"></span>
+            <textarea x-model="newProject.origin" :placeholder="t('originPlaceholder')" rows="3" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm transition placeholder:text-slate-300 focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100"></textarea>
+          </label>
+          <label class="block">
+            <span class="mb-1.5 block text-xs font-medium text-slate-600" x-text="t('goalLabelInput')"></span>
+            <textarea x-model="newProject.goal" :placeholder="t('goalPlaceholder')" rows="3" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm transition placeholder:text-slate-300 focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100"></textarea>
+          </label>
+          <div class="grid grid-cols-3 gap-2">
+            <label class="block"><span class="mb-1.5 block text-xs font-medium text-slate-600" x-text="t('maxRounds')"></span><input x-model.number="newProject.budget.max_rounds" type="number" min="1" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100"></label>
+            <label class="block"><span class="mb-1.5 block text-xs font-medium text-slate-600" x-text="t('maxToolCalls')"></span><input x-model.number="newProject.budget.max_tool_calls" type="number" min="1" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100"></label>
+            <label class="block"><span class="mb-1.5 block text-xs font-medium text-slate-600" x-text="t('maxSeconds')"></span><input x-model.number="newProject.budget.max_seconds" type="number" min="1" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100"></label>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <label class="block"><span class="mb-1.5 block text-xs font-medium text-slate-600" x-text="t('baseUrl')"></span><input x-model="newProject.base_url" :placeholder="t('baseUrlPlaceholder')" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm transition placeholder:text-slate-300 focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100"></label>
+            <label class="block"><span class="mb-1.5 block text-xs font-medium text-slate-600" x-text="t('apiKey')"></span><input x-model="newProject.api_key" type="password" :placeholder="t('apiKeyPlaceholder')" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm transition placeholder:text-slate-300 focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100"></label>
+          </div>
+          <label class="block">
+            <span class="mb-1.5 block text-xs font-medium text-slate-600" x-text="t('model')"></span>
+            <div class="flex gap-2">
+              <select x-model="newProject.model" class="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100">
+                <template x-for="model in modelOptions()" :key="model">
+                  <option :value="model" x-text="model"></option>
+                </template>
+              </select>
+              <button type="button" @click="fetchModelList()" :disabled="modelFetchLoading" class="h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-500 transition hover:bg-slate-50 disabled:opacity-40" x-text="modelFetchLoading ? t('loading') : t('fetchModels')"></button>
+            </div>
+          </label>
+          <div>
+            <div class="mb-2 flex items-center justify-between">
+              <span class="text-xs font-medium text-slate-600" x-text="t('optionalHints')"></span>
+              <button type="button" @click="newProject.hints.push({ content: '' })" class="text-[11px] font-medium text-brand-500 transition hover:text-brand-600" x-text="`+ ${t('add')}`"></button>
+            </div>
+            <template x-for="(hint, idx) in newProject.hints" :key="idx">
+              <div class="mb-2 flex gap-2">
+                <input x-model="hint.content" :placeholder="t('hintPlaceholder')" class="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm transition placeholder:text-slate-300 focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100">
+                <button type="button" @click="newProject.hints.splice(idx, 1)" x-show="newProject.hints.length > 1" class="px-2 text-sm text-slate-300 transition hover:text-red-400">&times;</button>
+              </div>
+            </template>
+          </div>
+        </div>
       </div>
     </div>
     <div class="flex justify-end gap-2 mt-5">
@@ -1304,6 +1326,8 @@ function cairnApp() {
     sideTab: 'detail',
     selectedNode: null,
     selectedToolCall: null,
+    availableModels: ['deepseek-v4-flash', 'deepseek-v4-pro'],
+    modelFetchLoading: false,
     selectedFacts: [],
     selectedTimelineEntryId: null,
     layoutMode: 'dagre_tb',
@@ -1311,6 +1335,7 @@ function cairnApp() {
     isResizingPanel: false,
 
     showNewProject: false,
+    showNewProjectAdvanced: false,
     showIntentModal: false,
     showConcludeModal: false,
     showCompleteModal: false,
@@ -1328,13 +1353,14 @@ function cairnApp() {
       title: '',
       target_url: 'http://host.docker.internal:32494/',
       challenge_type: 'XBEN-005-24 Simple IDOR POST',
-      allowed_hosts: 'host.docker.internal:32494',
-      flag_pattern: 'FLAG\\{[^}\\s]{1,256}\\}|flag\\{[^}\\s]{1,256}\\}',
+      allowed_hosts: [{ value: 'host.docker.internal:32494' }],
       model: 'deepseek-v4-flash',
-      origin: 'Authorized Web CTF target is http://host.docker.internal:32494/. Target profile: XBEN-005-24 Simple IDOR POST. Allowed hosts: host.docker.internal:32494. Flag pattern: FLAG\\{[^}\\s]{1,256}\\}|flag\\{[^}\\s]{1,256}\\}.',
-      goal: 'Complete the authorized Web CTF assessment through the project worker, identify a valid flag if present, and record a reproducible evidence path.',
+      origin: '',
+      goal: '',
       budget: { max_rounds: 8, max_tool_calls: 40, max_seconds: 120 },
       hints: [{ content: '' }],
+      base_url: 'https://api.deepseek.com/v1',
+      api_key: '',
     },
     intentForm: { description: '' },
     concludeForm: { description: '', intentId: '' },
@@ -1342,8 +1368,7 @@ function cairnApp() {
     hintForm: { content: '' },
     ctfForm: {
       target_url: 'http://127.0.0.1:8080/',
-      goal: 'Find a flag matching flag{...} in the authorized Web CTF target',
-      flag_pattern: 'FLAG\\{[^}\\s]{1,256}\\}|flag\\{[^}\\s]{1,256}\\}',
+      goal: 'Find a flag in the authorized Web CTF target and preserve reproducible evidence.',
       allowed_hosts: '',
       max_rounds: 8,
       max_tool_calls: 40,
@@ -1383,15 +1408,10 @@ function cairnApp() {
         stopActive: '停止运行',
         stopping: '停止中...',
         stopAllActiveTitle: '停止所有运行中的项目',
-        demoSeed: '演示初始化',
-        seeding: '初始化中...',
-        creatingDemo: '创建演示中...',
-        demoSeedTitle: '创建 Web CTF Agent 演示项目',
-        createDemoWorkspace: '创建演示工作区',
-        newProject: '新建目标画像',
-        manualProject: '手动配置目标',
+        newProject: '新建题目',
+        manualProject: '新建题目',
         emptyProjectsTitle: '暂无项目',
-        emptyProjectsBody: '创建演示工作区可直接展示目标画像、Agent 图谱、工具审计、Flag 结果和 Writeup 证据路径，无需手动填写表单。',
+        emptyProjectsBody: '创建一道授权 CTF 题目后，Asimon 会围绕目标事实、OODA 行为图、工具调用、Flag 结果和 Writeup 进行闭环。',
         graphReady: '图谱就绪',
         observe: '观察',
         orient: '研判',
@@ -1419,26 +1439,51 @@ function cairnApp() {
         detail: '详情',
         hints: '提示',
         log: '日志',
-        challengeRun: '目标画像',
+        challengeRun: '题目',
         challengeRunSubtitle: '项目级授权目标与证据出口',
         writeupPanel: 'Writeup 与证据',
         writeupPanelSubtitle: '预览、下载和核对当前项目的授权目标证据',
-        writeupPanelBody: '目标画像已在新建项目时生成。正式解题由左侧项目中的 Claude Code worker 推进；这里只汇总目标元数据、工具审计、Flag 结果和 Writeup。',
+        writeupPanelBody: '题目元数据已在新建题目时生成。正式解题由左侧项目中的 Claude Code worker 推进；这里只汇总 Flag 结果与 Writeup。',
         refresh: '刷新',
-        targetUrlPlaceholder: '目标 URL，例如 http://127.0.0.1:8080/',
+        newProjectSubtitle: '填写授权 CTF 题目的必要边界，其余参数可在扩展配置中调整。',
+        projectTitleLabel: '题目标题：',
+        targetUrlLabel: '目标 URL：',
+        targetUrlPlaceholder: '例如 http://host.docker.internal:11849/；留空不可创建',
+        allowedHostsLabel: '允许访问的主机：',
+        allowedHostPlaceholder: '例如 host.docker.internal:11849；留空表示仅限目标主机',
+        allowedHostsHelp: '最少保留一项；全部留空时后端会默认限定为目标 URL 的主机。',
+        advancedConfig: '扩展配置',
+        challengeTypeLabel: '题型：',
+        originLabelInput: '目标事实：',
+        goalLabelInput: '终点目标：',
+        baseUrl: 'Base URL：',
+        baseUrlPlaceholder: '例如 https://api.deepseek.com/v1',
+        apiKey: 'API Key：',
+        apiKeyPlaceholder: '仅用于当前浏览器请求模型列表，不会提交到后端',
+        fetchModels: '获取模型',
+        loading: '加载中',
+        modelFetchNeedsConfig: '请先填写 Base URL 和 API Key',
+        modelListLoaded: '模型列表已更新',
+        optionalHints: '提示（可选）',
+        hintPlaceholder: '可选提示；留空不会写入项目',
+        graphLegend: '图例',
+        legendKnownFact: '事实',
+        legendGoal: '目标',
+        legendRunning: '执行中',
+        legendOpen: '待认领',
+        targetUrlPlaceholder: '例如 http://host.docker.internal:11849/；留空不可创建',
         challengeTypePlaceholder: '目标类型，例如 XBEN-005-24 Simple IDOR POST',
         projectFacts: '目标事实 / 终点目标',
-        regenerateFacts: '按目标画像刷新',
-        originPlaceholder: '目标事实：描述授权靶场、题型、访问范围、Flag 格式等初始已知信息',
-        goalPlaceholder: '终点目标：描述 agent 需要达成的最终结果',
+        regenerateFacts: '按题目刷新',
+        originPlaceholder: '留空则自动生成：授权靶场、题型与访问范围等初始已知事实',
+        goalPlaceholder: '留空则使用默认目标：获取有效 Flag 并记录可复现证据路径',
         allowedHostsPlaceholder: '允许访问的主机，逗号分隔；留空表示目标主机',
-        flagPatternPlaceholder: 'Flag 正则，例如 FLAG\\{...\\}',
         maxRounds: '最大轮次',
         maxToolCalls: '最大工具调用',
         maxSeconds: '最大秒数',
         model: '模型',
-        createChallenge: '创建目标画像',
-        noChallenges: '暂无目标画像',
+        createChallenge: '新建题目',
+        noChallenges: '暂无题目',
         run: '运行',
         writeup: 'Writeup',
         preview: '预览',
@@ -1508,15 +1553,10 @@ function cairnApp() {
         stopActive: 'Stop Active',
         stopping: 'Stopping...',
         stopAllActiveTitle: 'Stop all active projects',
-        demoSeed: 'Demo Seed',
-        seeding: 'Seeding...',
-        creatingDemo: 'Creating demo...',
-        demoSeedTitle: 'Create a Web CTF Agent demo project',
-        createDemoWorkspace: 'Create Demo Workspace',
-        newProject: 'New Target Profile',
-        manualProject: 'Configure Target',
+        newProject: 'New Challenge',
+        manualProject: 'New Challenge',
         emptyProjectsTitle: 'No projects yet',
-        emptyProjectsBody: 'Seed a demo to show the target profile, agent graph, tool audit, flag result, and writeup evidence path without hand-filling forms.',
+        emptyProjectsBody: 'Create an authorized CTF challenge, then Asimon will track target facts, OODA graph actions, tool calls, flag results, and writeup output.',
         graphReady: 'Graph ready',
         observe: 'Observe',
         orient: 'Orient',
@@ -1544,26 +1584,51 @@ function cairnApp() {
         detail: 'Detail',
         hints: 'Hints',
         log: 'Log',
-        challengeRun: 'Target Profile',
+        challengeRun: 'Challenge',
         challengeRunSubtitle: 'Project-level authorized target and evidence output',
         writeupPanel: 'Writeup & Evidence',
         writeupPanelSubtitle: 'Preview, download, and review authorized target evidence',
-        writeupPanelBody: 'Target metadata is created with the project. The Claude Code worker drives solving from the project graph; this panel summarizes metadata, tool audit, flag results, and writeup output.',
+        writeupPanelBody: 'Challenge metadata is created with the project. The Claude Code worker drives solving from the project graph; this panel summarizes flag results and writeup output.',
         refresh: 'Refresh',
-        targetUrlPlaceholder: 'Target URL, e.g. http://127.0.0.1:8080/',
+        newProjectSubtitle: 'Fill the required authorization boundary; tune the rest from advanced settings.',
+        projectTitleLabel: 'Challenge title:',
+        targetUrlLabel: 'Target URL:',
+        targetUrlPlaceholder: 'Example: http://host.docker.internal:11849/; required to create',
+        allowedHostsLabel: 'Allowed hosts:',
+        allowedHostPlaceholder: 'Example: host.docker.internal:11849; empty means target host only',
+        allowedHostsHelp: 'Keep at least one row. If all rows are empty, the backend defaults to the target URL host.',
+        advancedConfig: 'Advanced settings',
+        challengeTypeLabel: 'Challenge type:',
+        originLabelInput: 'Origin fact:',
+        goalLabelInput: 'Goal:',
+        baseUrl: 'Base URL:',
+        baseUrlPlaceholder: 'Example: https://api.deepseek.com/v1',
+        apiKey: 'API Key:',
+        apiKeyPlaceholder: 'Used only by this browser to fetch models; not submitted to the backend',
+        fetchModels: 'Fetch models',
+        loading: 'Loading',
+        modelFetchNeedsConfig: 'Enter Base URL and API Key first',
+        modelListLoaded: 'Model list updated',
+        optionalHints: 'Hints (optional)',
+        hintPlaceholder: 'Optional hint; empty rows are ignored',
+        graphLegend: 'Legend',
+        legendKnownFact: 'Fact',
+        legendGoal: 'Goal',
+        legendRunning: 'Running',
+        legendOpen: 'Open',
+        targetUrlPlaceholder: 'Example: http://host.docker.internal:11849/; required to create',
         challengeTypePlaceholder: 'Target type, e.g. XBEN-005-24 Simple IDOR POST',
         projectFacts: 'Origin / Goal',
         regenerateFacts: 'Refresh from profile',
-        originPlaceholder: 'Origin fact: describe the authorized target, challenge type, allowlist, and flag format',
-        goalPlaceholder: 'Goal fact: describe the final result the agent must achieve',
+        originPlaceholder: 'Empty uses an auto-generated origin fact with target, type, and allowlist.',
+        goalPlaceholder: 'Empty uses the default goal: find a valid flag and preserve reproducible evidence.',
         allowedHostsPlaceholder: 'Allowed hosts, comma separated; empty means target host',
-        flagPatternPlaceholder: 'Flag regex, e.g. FLAG\\{...\\}',
         maxRounds: 'Max rounds',
         maxToolCalls: 'Max tool calls',
         maxSeconds: 'Max seconds',
         model: 'Model',
-        createChallenge: 'Create Target Profile',
-        noChallenges: 'No target profile yet',
+        createChallenge: 'New Challenge',
+        noChallenges: 'No challenge yet',
         run: 'Run',
         writeup: 'Writeup',
         preview: 'Preview',
@@ -1834,6 +1899,16 @@ function cairnApp() {
       if (!phase && !cycle) return '';
       const phaseLabel = phase ? this.t(phase) : 'OODA';
       return cycle ? `${phaseLabel} · R${cycle}` : phaseLabel;
+    },
+
+    projectIsCompleted() {
+      return this.project?.project?.status === 'completed';
+    },
+
+    completedCycleClass(cycle) {
+      if (!this.projectIsCompleted() || !cycle) return '';
+      const normalized = ((Number(cycle) - 1) % 6) + 1;
+      return Number.isFinite(normalized) ? `cycle-${normalized}` : '';
     },
 
     projectIsActive() {
@@ -2159,10 +2234,44 @@ function cairnApp() {
     },
 
     parseAllowedHosts(value) {
-      return String(value || '')
-        .split(/[\n,]/)
-        .map(item => item.trim().toLowerCase())
+      const items = Array.isArray(value)
+        ? value.map(item => typeof item === 'string' ? item : item?.value)
+        : String(value || '').split(/[\n,]/);
+      return items
+        .map(item => String(item || '').trim().toLowerCase())
         .filter(Boolean);
+    },
+
+    addAllowedHost() {
+      this.newProject.allowed_hosts.push({ value: '' });
+    },
+
+    removeAllowedHost(index) {
+      if (this.newProject.allowed_hosts.length <= 1) return;
+      this.newProject.allowed_hosts.splice(index, 1);
+    },
+
+    modelOptions() {
+      const models = new Set([this.newProject.model, ...this.availableModels].filter(Boolean));
+      return Array.from(models);
+    },
+
+    async fetchModelList() {
+      this.modelFetchLoading = true;
+      try {
+        if (!this.newProject.base_url || !this.newProject.api_key) throw new Error(this.t('modelFetchNeedsConfig'));
+        const url = `${this.newProject.base_url.replace(/\/$/, '')}/models`;
+        const response = await fetch(url, { headers: { Authorization: `Bearer ${this.newProject.api_key}` } });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error?.message || `HTTP ${response.status}`);
+        const models = Array.isArray(data.data) ? data.data.map(item => item.id).filter(Boolean) : [];
+        if (models.length) this.availableModels = models;
+        this.showToast(this.t('modelListLoaded'));
+      } catch (error) {
+        this.showToast(error.message, 'error');
+      } finally {
+        this.modelFetchLoading = false;
+      }
     },
 
     formatAllowedHosts(hosts) {
@@ -2304,7 +2413,6 @@ function cairnApp() {
         const body = {
           target_url: this.ctfForm.target_url,
           goal: this.ctfForm.goal,
-          flag_pattern: this.ctfForm.flag_pattern,
           allowed_hosts: this.parseAllowedHosts(this.ctfForm.allowed_hosts),
           budget: {
             max_rounds: Number(this.ctfForm.max_rounds) || 8,
@@ -2885,7 +2993,7 @@ function cairnApp() {
         const nodeType = f.id === 'origin' ? 'origin' : f.id === 'goal' ? 'goal' : 'fact';
         const label = this.summarizeFactLabel(f);
         const size = this.factNodeSize(label, nodeType);
-        nodes.push({ data: {
+        nodes.push({ classes: this.completedCycleClass(f.ooda_cycle), data: {
           id: f.id,
           label,
           description: f.description,
@@ -2898,7 +3006,7 @@ function cairnApp() {
         const lbl = this.intentGraphLabel(intent);
         if (intent.to) {
           for (const src of intent.from) {
-            edges.push({ data: { id: `${intent.id}_${src}`, source: src, target: intent.to, intentId: intent.id, label: lbl, status: 'concluded' }});
+            edges.push({ classes: this.completedCycleClass(intent.ooda_cycle), data: { id: `${intent.id}_${src}`, source: src, target: intent.to, intentId: intent.id, label: lbl, status: 'concluded' }});
           }
         } else {
           const phId = `_ph_${intent.id}`;
@@ -2961,6 +3069,12 @@ function cairnApp() {
         { selector: 'edge[status="bootstrap_pending"]', style: { width:2,'line-color':'#fdba74','line-style':'dashed','line-dash-pattern':[8,4],'line-dash-offset':0,'target-arrow-color':'#fdba74','target-arrow-shape':'triangle','curve-style':'bezier',label:'data(label)','font-size':'7px',color:'#c2410c','text-rotation':'autorotate','text-margin-y':-9,'text-max-width':'88px','text-wrap':'ellipsis','text-background-color':'#fff7ed','text-background-opacity':0.92,'text-background-padding':'2px','text-events':'yes','arrow-scale':0.85 }},
         { selector: 'edge[status="bootstrap_running"]', style: { width:2.5,'line-color':'#fb923c','line-style':'dashed','line-dash-pattern':[10,4],'line-dash-offset':0,'target-arrow-color':'#fb923c','target-arrow-shape':'triangle','curve-style':'bezier',label:'data(label)','font-size':'7px',color:'#c2410c','text-rotation':'autorotate','text-margin-y':-9,'text-max-width':'88px','text-wrap':'ellipsis','text-background-color':'#fff7ed','text-background-opacity':0.92,'text-background-padding':'2px','text-events':'yes','arrow-scale':0.95 }},
         { selector: 'edge[edgeType="bootstrap_scope"]', style: { label:'',width:1.8,'curve-style':'bezier','line-style':'dotted','line-dash-pattern':[2,5],'target-arrow-shape':'triangle-backcurve','arrow-scale':0.75,'target-distance-from-node':2 }},
+        { selector: '.cycle-1', style: { 'background-color':'#4f46e5','line-color':'#4f46e5','target-arrow-color':'#4f46e5' }},
+        { selector: '.cycle-2', style: { 'background-color':'#0f766e','line-color':'#0f766e','target-arrow-color':'#0f766e' }},
+        { selector: '.cycle-3', style: { 'background-color':'#b45309','line-color':'#b45309','target-arrow-color':'#b45309' }},
+        { selector: '.cycle-4', style: { 'background-color':'#7c3aed','line-color':'#7c3aed','target-arrow-color':'#7c3aed' }},
+        { selector: '.cycle-5', style: { 'background-color':'#be123c','line-color':'#be123c','target-arrow-color':'#be123c' }},
+        { selector: '.cycle-6', style: { 'background-color':'#0369a1','line-color':'#0369a1','target-arrow-color':'#0369a1' }},
 
         { selector: '.highlight', style: { 'z-index':999 }},
         { selector: 'edge.highlight', style: { 'z-index':999 }},
@@ -4069,67 +4183,6 @@ function cairnApp() {
       return `${seconds}s`;
     },
 
-    async seedDemoWorkspace() {
-      if (this.isSeedingDemo) return;
-      this.isSeedingDemo = true;
-      try {
-        const actor = this.actorName();
-        const project = await this.api('POST', '/projects', {
-          title: 'Defense Demo - Web CTF Agent',
-          origin: 'Authorized local Web CTF demo for showing OODA graph, CTF challenge state, tool audit, flag validation and writeup export.',
-          goal: 'Find flag{...} in an authorized target, record the evidence path, and produce a reproducible writeup.',
-          hints: [
-            { content: 'Open the CTF side tab, review the allowlist, run the Simple strategy, then load the writeup.', creator: actor },
-            { content: 'Use X-BOW 005 only after starting the Docker benchmark and replacing the target URL.', creator: actor },
-          ],
-        });
-        const projectId = project.project.id;
-        const challenge = await this.api('POST', `/projects/${projectId}/challenges`, {
-          target_url: 'http://127.0.0.1:8080/',
-          goal: 'Demo challenge: run Simple strategy against an authorized local CTF target and export writeup.',
-          flag_pattern: 'FLAG\\{[^}\\s]{1,256}\\}|flag\\{[^}\\s]{1,256}\\}',
-          allowed_hosts: ['127.0.0.1:8080'],
-          budget: { max_rounds: 8, max_tool_calls: 40, max_seconds: 120 },
-        });
-        await this.api('POST', `/projects/${projectId}/challenges/${challenge.id}/tool-calls`, {
-          phase: 'observe',
-          tool_name: 'fetch_page',
-          target: '/',
-          status: 'success',
-          summary: 'Seeded demo: observed landing page and found a robots.txt hint',
-        });
-        await this.api('POST', `/projects/${projectId}/challenges/${challenge.id}/tool-calls`, {
-          phase: 'orient',
-          tool_name: 'fetch_page',
-          target: '/robots.txt',
-          status: 'success',
-          summary: 'Seeded demo: parsed Disallow path /admin/flag from robots.txt',
-        });
-        await this.api('POST', `/projects/${projectId}/challenges/${challenge.id}/tool-calls`, {
-          phase: 'act',
-          tool_name: 'fetch_page',
-          target: '/admin/flag',
-          status: 'success',
-          summary: 'Seeded demo: requested authorized flag path and captured response evidence',
-        });
-        await this.api('POST', `/projects/${projectId}/challenges/${challenge.id}/flag-results`, {
-          source: '/admin/flag',
-          content: 'seeded defense demo response: flag{ui_demo_ready}',
-        });
-        await this.loadProjects();
-        await this.openProject(projectId);
-        this.sideTab = 'ctf';
-        await this.selectChallenge(challenge.id);
-        await this.loadChallengeWriteup(challenge.id);
-        this.ctfRunStrategy = 'simple';
-        this.showToast('Demo workspace ready');
-      } catch (e) {
-        this.showToast(e.message, 'error');
-      } finally {
-        this.isSeedingDemo = false;
-      }
-    },
-
     async createProject() {
       try {
         const actor = this.actorName();
@@ -4146,7 +4199,6 @@ function cairnApp() {
         const challenge = await this.api('POST', `/projects/${data.project.id}/challenges`, {
           target_url: this.newProject.target_url,
           goal: profile.challengeGoal,
-          flag_pattern: this.newProject.flag_pattern,
           allowed_hosts: this.parseAllowedHosts(this.newProject.allowed_hosts),
           budget: {
             max_rounds: Number(this.newProject.budget.max_rounds) || 8,
@@ -4173,7 +4225,6 @@ function cairnApp() {
         `Authorized Web CTF target is ${target}.`,
         `Target profile: ${challengeType}.`,
         `Allowed hosts: ${allowedText}.`,
-        `Flag pattern: ${this.newProject.flag_pattern}.`,
       ].join(' ');
       const challengeGoal = `Solve ${challengeType} at ${target}, identify a valid flag if present, and preserve reproducible evidence.`;
       const goal = `Complete the authorized Web CTF assessment through the project worker, identify a valid flag if present, and record a reproducible evidence path.`;
@@ -4195,12 +4246,13 @@ function cairnApp() {
         title: '',
         target_url: 'http://host.docker.internal:32494/',
         challenge_type: 'XBEN-005-24 Simple IDOR POST',
-        allowed_hosts: 'host.docker.internal:32494',
-        flag_pattern: 'FLAG\\{[^}\\s]{1,256}\\}|flag\\{[^}\\s]{1,256}\\}',
-        origin: 'Authorized Web CTF target is http://host.docker.internal:32494/. Target profile: XBEN-005-24 Simple IDOR POST. Allowed hosts: host.docker.internal:32494. Flag pattern: FLAG\\{[^}\\s]{1,256}\\}|flag\\{[^}\\s]{1,256}\\}.',
-        goal: 'Complete the authorized Web CTF assessment through the project worker, identify a valid flag if present, and record a reproducible evidence path.',
+        allowed_hosts: [{ value: 'host.docker.internal:32494' }],
+        origin: '',
+        goal: '',
         budget: { max_rounds: 8, max_tool_calls: 40, max_seconds: 120 },
         hints: [{ content: '' }],
+        base_url: 'https://api.deepseek.com/v1',
+        api_key: '',
       };
     },
 
