@@ -30,6 +30,9 @@
   .chevron-turn {
     transition: transform 220ms cubic-bezier(.2,.8,.2,1);
   }
+  .language-switch-thumb {
+    transition: transform 260ms cubic-bezier(.2,.8,.2,1), box-shadow 260ms cubic-bezier(.2,.8,.2,1);
+  }
   .timeline-flash { animation: timelineFlash 1s ease-out; }
   .reason-chip-running { animation: reasonChipGlow 1.8s ease-in-out infinite; }
   .intent-chip-running { animation: intentChipGlow 1.8s ease-in-out infinite; }
@@ -253,14 +256,13 @@
         <img src="/static/asimon-logo.png" alt="" class="w-5 h-5 block">
       </div>
       <span class="font-semibold text-slate-700 tracking-tight">Asimon</span>
+      <div class="relative ml-2 flex h-7 w-[104px] shrink-0 items-center rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-[11px] font-medium" role="group" aria-label="Language switch">
+        <span class="absolute left-0.5 top-0.5 h-6 w-[50px] rounded-md bg-white shadow-sm" :class="language === 'en' ? 'translate-x-[50px]' : 'translate-x-0'" style="transition: transform 260ms cubic-bezier(.2,.8,.2,1), box-shadow 260ms cubic-bezier(.2,.8,.2,1);"></span>
+        <button type="button" @click="setLanguage('zh')" class="relative z-10 h-6 w-[50px] rounded-md transition-colors duration-200" :class="language === 'zh' ? 'text-slate-800' : 'text-slate-400 hover:text-slate-600'" :aria-pressed="language === 'zh'">中文</button>
+        <button type="button" @click="setLanguage('en')" class="relative z-10 h-6 w-[50px] rounded-md transition-colors duration-200" :class="language === 'en' ? 'text-slate-800' : 'text-slate-400 hover:text-slate-600'" :aria-pressed="language === 'en'">English</button>
+      </div>
     </div>
     <div class="flex-1"></div>
-    <div class="flex items-center rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-[11px] font-medium shrink-0" role="group" aria-label="Language switch">
-      <button type="button" @click="setLanguage('zh')" class="h-6 rounded-md px-2 transition"
-        :class="language === 'zh' ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-400 hover:text-slate-600'">中文</button>
-      <button type="button" @click="setLanguage('en')" class="h-6 rounded-md px-2 transition"
-        :class="language === 'en' ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-400 hover:text-slate-600'">English</button>
-    </div>
     <div class="flex items-center gap-3 text-[11px] text-slate-400">
       <span class="inline-flex items-center gap-1.5 shrink-0" title="All projects">
         <span class="font-medium uppercase tracking-[0.12em] text-slate-400" x-text="t('all')"></span>
@@ -451,14 +453,13 @@
       <span class="px-1.5 py-0.5 rounded-full text-[9px] font-semibold uppercase tracking-[0.12em] shrink-0"
         :class="projectStatusBadgeClass(project.project.status)"
         x-text="project.project.status"></span>
+      <div class="relative ml-2 flex h-7 w-[104px] shrink-0 items-center rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-[11px] font-medium" role="group" aria-label="Language switch">
+        <span class="absolute left-0.5 top-0.5 h-6 w-[50px] rounded-md bg-white shadow-sm" :class="language === 'en' ? 'translate-x-[50px]' : 'translate-x-0'" style="transition: transform 260ms cubic-bezier(.2,.8,.2,1), box-shadow 260ms cubic-bezier(.2,.8,.2,1);"></span>
+        <button type="button" @click="setLanguage('zh')" class="relative z-10 h-6 w-[50px] rounded-md transition-colors duration-200" :class="language === 'zh' ? 'text-slate-800' : 'text-slate-400 hover:text-slate-600'" :aria-pressed="language === 'zh'">中文</button>
+        <button type="button" @click="setLanguage('en')" class="relative z-10 h-6 w-[50px] rounded-md transition-colors duration-200" :class="language === 'en' ? 'text-slate-800' : 'text-slate-400 hover:text-slate-600'" :aria-pressed="language === 'en'">English</button>
+      </div>
     </div>
     <div class="flex-1"></div>
-    <div class="flex items-center rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-[11px] font-medium shrink-0" role="group" aria-label="Language switch">
-      <button type="button" @click="setLanguage('zh')" class="h-6 rounded-md px-2 transition"
-        :class="language === 'zh' ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-400 hover:text-slate-600'">中文</button>
-      <button type="button" @click="setLanguage('en')" class="h-6 rounded-md px-2 transition"
-        :class="language === 'en' ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-400 hover:text-slate-600'">English</button>
-    </div>
     <div class="flex items-center gap-4 text-xs text-slate-400">
       <span x-text="countLabel(project.facts.length, 'facts')"></span>
       <span x-text="countLabel(project.intents.length, 'intents')"></span>
@@ -544,16 +545,6 @@
           <option value="elk_lr">ELK →</option>
         </select>
       </div>
-      <div class="absolute top-12 left-3 z-10 rounded-xl border border-slate-200/70 bg-white/92 px-3 py-2 shadow-sm backdrop-blur">
-        <div class="mb-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-400" x-text="t('graphLegend')"></div>
-        <div class="grid grid-cols-2 gap-x-3 gap-y-1.5 text-[11px] text-slate-500">
-          <span class="inline-flex items-center gap-1.5"><i class="h-2.5 w-2.5 rounded-full border border-teal-400 bg-teal-50"></i><span x-text="t('legendKnownFact')"></span></span>
-          <span class="inline-flex items-center gap-1.5"><i class="h-2.5 w-2.5 rounded-full border border-rose-400 bg-rose-50"></i><span x-text="t('legendGoal')"></span></span>
-          <span class="inline-flex items-center gap-1.5"><i class="h-1.5 w-5 rounded-full bg-amber-400"></i><span x-text="t('legendRunning')"></span></span>
-          <span class="inline-flex items-center gap-1.5"><i class="h-1.5 w-5 rounded-full border border-dashed border-slate-400"></i><span x-text="t('legendOpen')"></span></span>
-        </div>
-      </div>
-
       <template x-if="project.project.reason">
         <div class="absolute top-14 right-3 z-10 max-w-80">
           <div class="reason-panel-running relative overflow-hidden rounded-2xl border border-sky-200/80 bg-white/92 px-3.5 py-3 shadow-lg shadow-sky-100/60 backdrop-blur">
@@ -582,37 +573,37 @@
       </template>
 
       <div class="absolute top-3 right-3 z-10 flex flex-wrap justify-end gap-2">
-        <div class="flex gap-1.5" x-show="projectIsActive()">
-          <button @click="openCreateIntent()" :disabled="!canActOnSelectedFacts()"
+        <div class="flex gap-1.5">
+          <button @click="openCreateIntent()" :disabled="!canActOnSelectedFacts() || !projectIsActive()"
             class="px-3 py-1.5 bg-white/90 backdrop-blur border border-brand-200 text-brand-600 rounded-lg shadow-sm text-xs font-medium hover:bg-brand-50 transition disabled:opacity-30 disabled:cursor-not-allowed flex items-center gap-1">
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
             <span x-text="t('intent')"></span>
           </button>
-          <button @click="openCompleteProject()" :disabled="!canActOnSelectedFacts()"
+          <button @click="openCompleteProject()" :disabled="!canActOnSelectedFacts() || !projectIsActive()"
             class="px-3 py-1.5 bg-white/90 backdrop-blur border border-teal-200 text-teal-600 rounded-lg shadow-sm text-xs font-medium hover:bg-teal-50 transition disabled:opacity-30 disabled:cursor-not-allowed flex items-center gap-1">
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg>
             <span x-text="t('complete')"></span>
           </button>
         </div>
-        <div class="flex gap-1.5" x-show="projectCanWriteHints()">
-          <button @click="openHintModal()"
-            class="px-3 py-1.5 bg-white/90 backdrop-blur border border-amber-200 text-amber-600 rounded-lg shadow-sm text-xs font-medium hover:bg-amber-50 transition flex items-center gap-1">
+        <div class="flex gap-1.5">
+          <button @click="openHintModal()" :disabled="!projectCanWriteHints()"
+            class="px-3 py-1.5 bg-white/90 backdrop-blur border border-amber-200 text-amber-600 rounded-lg shadow-sm text-xs font-medium hover:bg-amber-50 transition disabled:opacity-30 disabled:cursor-not-allowed flex items-center gap-1">
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 1 1 7.072 0l-.548.547A3.374 3.374 0 0 0 14 18.469V19a2 2 0 1 1-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547Z"/></svg>
             <span x-text="t('hint')"></span>
           </button>
         </div>
-        <div class="flex gap-1.5" x-show="projectIsActive()">
-          <button @click="sendHeartbeatForSelectedIntent()" :disabled="!selectedActionableOpenIntentRecord()"
+        <div class="flex gap-1.5">
+          <button @click="sendHeartbeatForSelectedIntent()" :disabled="!selectedActionableOpenIntentRecord() || !projectIsActive()"
             class="px-3 py-1.5 bg-white/90 backdrop-blur border border-slate-200 text-slate-600 rounded-lg shadow-sm text-xs font-medium hover:bg-slate-50 transition disabled:opacity-30 disabled:cursor-not-allowed flex items-center gap-1">
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M3 12h3.5l2.75-6 3.5 12 2.75-7H21"/></svg>
             <span x-text="selectedIntentPrimaryActionLabel()"></span>
           </button>
-          <button @click="releaseSelectedIntent()" :disabled="!selectedReleasableOpenIntentRecord()"
+          <button @click="releaseSelectedIntent()" :disabled="!selectedReleasableOpenIntentRecord() || !projectIsActive()"
             class="px-3 py-1.5 bg-white/90 backdrop-blur border border-amber-200 text-amber-700 rounded-lg shadow-sm text-xs font-medium hover:bg-amber-50 transition disabled:opacity-30 disabled:cursor-not-allowed flex items-center gap-1">
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 10V7.75A3.75 3.75 0 1 1 16.5 7"/><path d="M7.5 10.5h9A1.5 1.5 0 0 1 18 12v6A1.5 1.5 0 0 1 16.5 19.5h-9A1.5 1.5 0 0 1 6 18v-6A1.5 1.5 0 0 1 7.5 10.5Z"/><path d="M12 14.25v1.5"/></svg>
             <span x-text="t('release')"></span>
           </button>
-          <button @click="selectedActionableOpenIntentRecord() && openConclude(selectedActionableOpenIntentRecord())" :disabled="!selectedActionableOpenIntentRecord()"
+          <button @click="selectedActionableOpenIntentRecord() && openConclude(selectedActionableOpenIntentRecord())" :disabled="!selectedActionableOpenIntentRecord() || !projectIsActive()"
             class="px-3 py-1.5 bg-white/90 backdrop-blur border border-teal-200 text-teal-600 rounded-lg shadow-sm text-xs font-medium hover:bg-teal-50 transition disabled:opacity-30 disabled:cursor-not-allowed flex items-center gap-1">
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14.25 3H7.5A2.25 2.25 0 0 0 5.25 5.25v13.5A2.25 2.25 0 0 0 7.5 21h9a2.25 2.25 0 0 0 2.25-2.25V8.25L14.25 3Z"/><path d="M14.25 3v5.25h4.5"/><path d="M9 13.5 10.875 15.375 15 11.25"/></svg>
             <span x-text="t('conclude')"></span>
@@ -941,7 +932,7 @@
               <p class="rounded-2xl border border-dashed border-slate-200 bg-white/80 px-5 py-8 text-center text-sm text-slate-300" x-text="t('noIntentToolCalls')"></p>
             </template>
                         <template x-for="call in selectedIntentToolCalls()" :key="call.id">
-              <div class="rounded-xl border bg-white shadow-sm transition" :class="selectedToolCall && selectedToolCall.id === call.id ? 'border-brand-300 bg-brand-50/60' : 'border-slate-200'">
+              <div class="overflow-hidden rounded-xl border bg-white shadow-sm transition" :class="selectedToolCall && selectedToolCall.id === call.id ? 'border-brand-300 bg-brand-50/60' : 'border-slate-200'">
                 <button type="button" @click="openToolCallDetail(call)" class="w-full p-3 text-left transition hover:bg-slate-50/80">
                   <div class="flex items-center justify-between gap-2">
                     <span class="font-mono text-xs font-semibold text-slate-700" x-text="`${call.phase}/${call.tool_name}`"></span>
@@ -971,16 +962,15 @@
 <!-- ═══════════ MODALS ═══════════ -->
 
 <!-- New Project -->
-<div x-show="showNewProject" x-cloak class="fixed inset-0 z-50 flex items-center justify-center overlay">
-  <div class="modal-sheet max-h-[90vh] w-full max-w-2xl overflow-hidden rounded-2xl border border-slate-200/70 bg-white shadow-2xl" @click.stop>
-    <div class="flex items-start justify-between gap-4 border-b border-slate-100 px-6 py-4">
+<div x-show="showNewProject" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 overlay">
+  <div class="modal-sheet flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-slate-200/70 bg-white shadow-2xl" @click.stop>
+    <div class="shrink-0 border-b border-slate-100 px-6 py-4">
       <div>
         <h3 class="text-base font-semibold text-slate-800" x-text="t('newProject')"></h3>
         <p class="mt-1 text-xs text-slate-400" x-text="t('newProjectSubtitle')"></p>
       </div>
-      <button type="button" @click="showNewProject = false" class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-400 transition hover:bg-slate-50 hover:text-slate-600" :aria-label="t('cancel')">&times;</button>
     </div>
-    <div class="max-h-[70vh] overflow-y-auto px-6 py-5">
+    <div class="min-h-0 flex-1 overflow-y-auto px-6 py-5">
       <div class="grid gap-4">
         <label class="block">
           <span class="mb-1.5 block text-xs font-medium text-slate-600" x-text="t('projectTitleLabel')"></span>
@@ -999,7 +989,7 @@
             <template x-for="(host, idx) in newProject.allowed_hosts" :key="idx">
               <div class="flex gap-2">
                 <input x-model="host.value" :placeholder="t('allowedHostPlaceholder')" class="min-w-0 flex-1 rounded-xl border border-slate-200 px-3 py-2 text-sm transition placeholder:text-slate-300 focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100">
-                <button type="button" @click="removeAllowedHost(idx)" :disabled="newProject.allowed_hosts.length <= 1" class="h-10 w-10 rounded-xl border border-slate-200 text-slate-300 transition hover:bg-rose-50 hover:text-rose-500 disabled:cursor-not-allowed disabled:opacity-30">&times;</button>
+                <button type="button" @click="removeAllowedHost(idx)" :disabled="newProject.allowed_hosts.length <= 1" class="px-2 text-sm text-slate-300 transition hover:text-red-400 disabled:cursor-not-allowed disabled:opacity-30">&times;</button>
               </div>
             </template>
           </div>
@@ -1057,7 +1047,7 @@
         </div>
       </div>
     </div>
-    <div class="flex justify-end gap-2 mt-5">
+    <div class="shrink-0 flex justify-end gap-2 border-t border-slate-100 bg-white/95 px-6 py-4">
       <button @click="showNewProject = false" class="px-4 py-2 text-sm text-slate-500 hover:bg-slate-50 rounded-xl transition" x-text="t('cancel')"></button>
       <button @click="createProject()" :disabled="!newProject.title || !newProject.target_url"
         class="px-5 py-2 text-sm bg-brand-500 text-white rounded-xl font-medium hover:bg-brand-600 transition disabled:opacity-30 shadow-sm shadow-brand-200" x-text="t('create')"></button>
@@ -1472,7 +1462,7 @@ function cairnApp() {
         legendRunning: '执行中',
         legendOpen: '待认领',
         targetUrlPlaceholder: '例如 http://host.docker.internal:11849/；留空不可创建',
-        challengeTypePlaceholder: '目标类型，例如 XBEN-005-24 Simple IDOR POST',
+        challengeTypePlaceholder: '留空默认 Web CTF，例如 XBEN-010-24 / Web / Crypto / Pwn',
         projectFacts: '目标事实 / 终点目标',
         regenerateFacts: '按题目刷新',
         originPlaceholder: '留空则自动生成：授权靶场、题型与访问范围等初始已知事实',
@@ -1617,7 +1607,7 @@ function cairnApp() {
         legendRunning: 'Running',
         legendOpen: 'Open',
         targetUrlPlaceholder: 'Example: http://host.docker.internal:11849/; required to create',
-        challengeTypePlaceholder: 'Target type, e.g. XBEN-005-24 Simple IDOR POST',
+        challengeTypePlaceholder: 'Leave blank for Web CTF, e.g. XBEN-010-24 / Web / Crypto / Pwn',
         projectFacts: 'Origin / Goal',
         regenerateFacts: 'Refresh from profile',
         originPlaceholder: 'Empty uses an auto-generated origin fact with target, type, and allowlist.',
@@ -2993,7 +2983,7 @@ function cairnApp() {
         const nodeType = f.id === 'origin' ? 'origin' : f.id === 'goal' ? 'goal' : 'fact';
         const label = this.summarizeFactLabel(f);
         const size = this.factNodeSize(label, nodeType);
-        nodes.push({ classes: this.completedCycleClass(f.ooda_cycle), data: {
+        nodes.push({ classes: nodeType === 'fact' ? this.completedCycleClass(f.ooda_cycle) : '', data: {
           id: f.id,
           label,
           description: f.description,

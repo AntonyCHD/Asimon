@@ -16,7 +16,6 @@ class StaticUiTests(unittest.TestCase):
         self.assertIn("writeupPanel: 'Writeup 与证据'", html)
         self.assertIn("writeupPanel: 'Writeup & Evidence'", html)
         self.assertIn('writeup-prose', html)
-        self.assertIn('graphLegend', html)
         self.assertIn('showNewProjectAdvanced', html)
         self.assertIn('allowed_hosts: [{ value:', html)
         self.assertIn('addAllowedHost()', html)

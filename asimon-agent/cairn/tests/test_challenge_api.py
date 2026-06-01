@@ -396,7 +396,10 @@ class ChallengeApiTests(unittest.TestCase):
 
         writeup = self.client.get(f"/projects/{self.project_id}/challenges/{challenge_id}/writeup")
         self.assertEqual(writeup.status_code, 200, writeup.text)
-        self.assertIn("暂无 agent 生成的中文 Writeup", writeup.text)
+        self.assertIn("## cr001 解题 Writeup", writeup.text)
+        self.assertIn("成功获取 flag", writeup.text)
+        self.assertIn("`flag{robots_disclosure_ok}`", writeup.text)
+        self.assertIn("使用 `fetch_page` 访问 `/admin/flag`", writeup.text)
 
     def test_run_challenge_strategy_dispatches_simple_runner(self) -> None:
         scenario = demo_scenarios()["direct"]

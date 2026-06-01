@@ -9,6 +9,7 @@ from fastapi.responses import PlainTextResponse
 from cairn.ctf import DEFAULT_FLAG_PATTERN, ChallengeBudget, ChallengeSpec, validate_flag
 from cairn.ctf.runner import Xbow005Runner, choose_next_target, ooda_phase_for_step
 from cairn.ctf.tools import fetch_page
+from cairn.ctf.writeup import generate_challenge_writeup
 from cairn.server.db import get_conn
 from cairn.server.models import (
     ChallengeBudgetModel,
@@ -169,7 +170,7 @@ def get_challenge_run(project_id: str, challenge_id: str):
 def export_challenge_writeup(project_id: str, challenge_id: str):
     with get_conn() as conn:
         get_challenge_or_404(conn, project_id, challenge_id)
-        markdown = _agent_writeup_markdown(conn, project_id)
+        markdown = _challenge_writeup_markdown(conn, project_id, challenge_id)
     return PlainTextResponse(markdown, media_type="text/markdown; charset=utf-8")
 
 
@@ -394,7 +395,38 @@ def _project_completion_time(intents) -> str | None:
     return completed[-1] if completed else None
 
 
-def _agent_writeup_markdown(conn, project_id: str) -> str:
+def _challenge_writeup_markdown(conn, project_id: str, challenge_id: str) -> str:
+    agent_markdown = _agent_writeup_markdown(conn, project_id)
+    if agent_markdown is not None:
+        return agent_markdown
+
+    challenge = get_challenge_or_404(conn, project_id, challenge_id)
+    tool_calls = conn.execute(
+        """
+        SELECT * FROM tool_calls
+        WHERE project_id = ? AND challenge_id = ?
+        ORDER BY created_at
+        """,
+        (project_id, challenge_id),
+    ).fetchall()
+    flag_results = conn.execute(
+        """
+        SELECT * FROM flag_results
+        WHERE project_id = ? AND challenge_id = ?
+        ORDER BY created_at
+        """,
+        (project_id, challenge_id),
+    ).fetchall()
+    if tool_calls or flag_results:
+        return generate_challenge_writeup(
+            _challenge_to_model(challenge).model_dump(),
+            [_tool_call_to_model(row).model_dump() for row in tool_calls],
+            [_flag_result_to_model(row).model_dump() for row in flag_results],
+        )
+    return "## Writeup\n\n暂无 agent 生成的中文 Writeup。项目完成后，Claude Code worker 会把解题报告写入最终完成结论。\n"
+
+
+def _agent_writeup_markdown(conn, project_id: str) -> str | None:
     row = conn.execute(
         """
         SELECT description FROM intents
@@ -405,7 +437,7 @@ def _agent_writeup_markdown(conn, project_id: str) -> str:
         (project_id,),
     ).fetchone()
     if row is None:
-        return "## Writeup\n\n暂无 agent 生成的中文 Writeup。项目完成后，Claude Code worker 会把解题报告写入最终完成结论。\n"
+        return None
     description = row["description"].strip()
     if not description:
         return "## Writeup\n\n最终完成结论为空，未能生成有效 Writeup。\n"
