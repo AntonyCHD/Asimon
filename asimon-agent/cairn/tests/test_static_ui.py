@@ -4,9 +4,16 @@ import unittest
 from pathlib import Path
 
 
+STATIC_UI_PATH = Path(__file__).resolve().parents[1] / "src" / "cairn" / "server" / "static" / "index.html"
+
+
+def read_static_ui() -> str:
+    return STATIC_UI_PATH.read_text(encoding="utf-8")
+
+
 class StaticUiTests(unittest.TestCase):
     def test_exposes_rebranded_asimon_ctf_workspace(self) -> None:
-        html = Path('cairn/src/cairn/server/static/index.html').read_text(encoding='utf-8')
+        html = read_static_ui()
 
         self.assertIn('<title>Asimon</title>', html)
         self.assertIn('/static/asimon-logo.png', html)
@@ -32,7 +39,7 @@ class StaticUiTests(unittest.TestCase):
         self.assertNotIn('flag_pattern: this.ctfForm.flag_pattern', html)
 
     def test_supports_bilingual_static_ui(self) -> None:
-        html = Path('cairn/src/cairn/server/static/index.html').read_text(encoding='utf-8')
+        html = read_static_ui()
 
         self.assertIn("language: localStorage.getItem('asimon-language') || 'zh'", html)
         self.assertIn('translations', html)
@@ -46,9 +53,9 @@ class StaticUiTests(unittest.TestCase):
         self.assertIn('entry.oodaPhase', html)
         self.assertIn('actorDisplayName()', html)
         self.assertIn('本地用户', html)
-        self.assertIn('服务端设置', html)
-        self.assertIn('意图超时（秒）', html)
-        self.assertIn('推理超时（秒）', html)
+        self.assertIn('服务端租约设置', html)
+        self.assertIn('Intent 租约超时（秒）', html)
+        self.assertIn('Reason 租约超时（秒）', html)
         self.assertIn('点击节点或边', html)
         self.assertIn('Shift+点击可多选', html)
         self.assertIn("t('intent')", html)
@@ -56,7 +63,7 @@ class StaticUiTests(unittest.TestCase):
         self.assertIn("t('claim')", html)
 
     def test_supports_ctf_deep_link_for_screenshots(self) -> None:
-        html = Path('cairn/src/cairn/server/static/index.html').read_text(encoding='utf-8')
+        html = read_static_ui()
 
         self.assertIn('detail|timeline|hints|ctf|tools', html)
         self.assertIn("#/projects/${id}/${options.tab}", html)

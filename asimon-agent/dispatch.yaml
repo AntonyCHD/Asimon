@@ -28,7 +28,7 @@ tasks:
     conclude_timeout: 30
   reason:
     # Reason decides whether the goal is met and whether new intents should be proposed.
-    timeout: 60
+    timeout: 120
     # Hard cap on how many new intents one reason step may create.
     max_intents: 2
   explore:
@@ -63,3 +63,8 @@ workers:
       ANTHROPIC_MODEL: "deepseek-v4-flash"
       ANTHROPIC_BASE_URL: "https://api.deepseek.com/anthropic"
       ANTHROPIC_AUTH_TOKEN: "${ANTHROPIC_AUTH_TOKEN}"
+      # Do not bypass Claude Code permissions by default.
+      # The driver also defaults to these guarded values when omitted.
+      CLAUDE_PERMISSION_MODE: "auto"
+      CLAUDE_TOOLS: "Bash,Read,Grep,Glob"
+      CLAUDE_ALLOWED_TOOLS: "Bash(curl *),Bash(python *),Bash(python3 *),Read,Grep,Glob"

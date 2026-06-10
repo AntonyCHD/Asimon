@@ -31,14 +31,17 @@ asimon/
 - 默认只测试本地、课程靶场、X-BOW 或明确授权目标。
 - 优先维护 OODA 语义、项目容器隔离、工具调用审计、中文 writeup 完整性。
 - 修改用户可见行为时，同步更新 `README.md` 和 `docs/`。
+- 不得恢复 `--dangerously-skip-permissions` 或 `--dangerously-bypass-approvals-and-sandbox` 作为默认 worker 参数。
+- 涉及评审问题整改时，同步更新 `docs/08_评审整改计划与落实跟踪.md`。
 
 ### 5. 推荐验证
 
 ```powershell
-cd "C:\Users\31982\Desktop\代码\网络空间安全综合实践※\asimon\asimon-agent"
-uv run --project cairn --with pytest python -m pytest cairn/tests/test_static_ui.py
-uv run --project cairn --with pytest python -m pytest cairn/tests
+cd "C:\Users\31982\Desktop\代码\网络空间安全综合实践※\asimon"
+uv run --project asimon-agent/cairn --with pytest python -m pytest asimon-agent/cairn/tests
+uv run --project asimon-agent/cairn python -m compileall -q asimon-agent/cairn/src/cairn/ctf asimon-agent/cairn/src/cairn/dispatcher asimon-agent/cairn/src/cairn/server asimon-agent/cairn/tests
 
+cd .\asimon-agent
 docker compose up -d --build
 docker compose ps
 ```

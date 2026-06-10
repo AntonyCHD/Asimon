@@ -703,13 +703,25 @@ curl -sS --fail -o /dev/null \
 第一阶段执行：
 
 ```bash
-claude --session-id "{session}" --dangerously-skip-permissions -p -- "{prompt}"
+claude --session-id "{session}" \
+  --permission-mode auto \
+  --tools "Bash,Read,Grep,Glob" \
+  --allowedTools "Bash(curl *)" "Bash(python *)" "Bash(python3 *)" "Read" "Grep" "Glob" \
+  --output-format stream-json \
+  --verbose \
+  -p -- "{prompt}"
 ```
 
 二阶段收尾：
 
 ```bash
-claude -r "{session}" --dangerously-skip-permissions -p -- "{prompt}"
+claude -r "{session}" \
+  --permission-mode auto \
+  --tools "Bash,Read,Grep,Glob" \
+  --allowedTools "Bash(curl *)" "Bash(python *)" "Bash(python3 *)" "Read" "Grep" "Glob" \
+  --output-format stream-json \
+  --verbose \
+  -p -- "{prompt}"
 ```
 
 #### `codex` driver
@@ -739,7 +751,10 @@ curl -sS --fail -o /dev/null \
 第一阶段执行：
 
 ```bash
-codex exec --dangerously-bypass-approvals-and-sandbox --model "{env.CODEX_MODEL}" \
+codex exec \
+  -c 'approval_policy="on-request"' \
+  -c 'sandbox_mode="workspace-write"' \
+  --model "{env.CODEX_MODEL}" \
   -c 'model_provider="cairn"' \
   -c 'model_providers.cairn.name="cairn"' \
   -c 'model_providers.cairn.wire_api="responses"' \
@@ -752,7 +767,10 @@ codex exec --dangerously-bypass-approvals-and-sandbox --model "{env.CODEX_MODEL}
 二阶段收尾：
 
 ```bash
-codex exec resume "{session}" --dangerously-bypass-approvals-and-sandbox --model "{env.CODEX_MODEL}" \
+codex exec resume "{session}" \
+  -c 'approval_policy="on-request"' \
+  -c 'sandbox_mode="workspace-write"' \
+  --model "{env.CODEX_MODEL}" \
   -c 'model_provider="cairn"' \
   -c 'model_providers.cairn.name="cairn"' \
   -c 'model_providers.cairn.wire_api="responses"' \
@@ -965,7 +983,7 @@ workers:
     env:
       ANTHROPIC_MODEL: "claude-sonnet-4-6"
       ANTHROPIC_BASE_URL: "https://api.example.com"
-      ANTHROPIC_AUTH_TOKEN: "sk-ant-worker-a"
+      ANTHROPIC_AUTH_TOKEN: "${ANTHROPIC_AUTH_TOKEN_WORKER_A}"
 
   - name: "claude-sonnet-doer"
     type: "claudecode"
@@ -975,7 +993,7 @@ workers:
     env:
       ANTHROPIC_MODEL: "claude-sonnet-4-6"
       ANTHROPIC_BASE_URL: "https://api.example.com"
-      ANTHROPIC_AUTH_TOKEN: "sk-ant-worker-b"
+      ANTHROPIC_AUTH_TOKEN: "${ANTHROPIC_AUTH_TOKEN_WORKER_B}"
 
   - name: "codex-gpt54"
     type: "codex"
@@ -985,7 +1003,7 @@ workers:
     env:
       CODEX_MODEL: "gpt-5.4"
       CODEX_BASE_URL: "https://api.example.com/v1"
-      OPENAI_API_KEY: "sk-worker-c"
+      OPENAI_API_KEY: "${OPENAI_API_KEY_WORKER_C}"
 
   - name: "codex-gpt54-alt"
     type: "codex"
@@ -995,7 +1013,7 @@ workers:
     env:
       CODEX_MODEL: "gpt-5.4"
       CODEX_BASE_URL: "https://api.example.com/v1"
-      OPENAI_API_KEY: "sk-worker-d"
+      OPENAI_API_KEY: "${OPENAI_API_KEY_WORKER_D}"
 
   - name: "mock-observer"
     type: "mock"

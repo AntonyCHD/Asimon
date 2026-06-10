@@ -9,6 +9,16 @@ from cairn.dispatcher.workers.base import DriverResult, SeedSessionDriver
 
 
 ANTHROPIC_VERSION = "2023-06-01"
+DEFAULT_PERMISSION_MODE = "auto"
+DEFAULT_TOOLS = "Bash,Read,Grep,Glob"
+DEFAULT_ALLOWED_TOOLS = (
+    "Bash(curl *)",
+    "Bash(python *)",
+    "Bash(python3 *)",
+    "Read",
+    "Grep",
+    "Glob",
+)
 
 
 class ClaudeCodeDriver(SeedSessionDriver):
@@ -82,7 +92,7 @@ class ClaudeCodeDriver(SeedSessionDriver):
                 "claude",
                 "--session-id",
                 session,
-                "--dangerously-skip-permissions",
+                *_permission_args(worker),
                 "--output-format",
                 "stream-json",
                 "--verbose",
@@ -98,7 +108,7 @@ class ClaudeCodeDriver(SeedSessionDriver):
             "claude",
             "-r",
             session,
-            "--dangerously-skip-permissions",
+            *_permission_args(worker),
             "--output-format",
             "stream-json",
             "--verbose",
@@ -154,3 +164,24 @@ def _iter_jsonl(text: str):
             continue
         if isinstance(payload, dict):
             yield payload
+
+
+def _permission_args(worker: WorkerConfig) -> list[str]:
+    env = worker.env
+    args = [
+        "--permission-mode",
+        env.get("CLAUDE_PERMISSION_MODE", DEFAULT_PERMISSION_MODE),
+        "--tools",
+        env.get("CLAUDE_TOOLS", DEFAULT_TOOLS),
+    ]
+    allowed_tools = _split_csv(env.get("CLAUDE_ALLOWED_TOOLS")) or list(DEFAULT_ALLOWED_TOOLS)
+    if allowed_tools:
+        args.append("--allowedTools")
+        args.extend(allowed_tools)
+    return args
+
+
+def _split_csv(value: str | None) -> list[str]:
+    if not value:
+        return []
+    return [item.strip() for item in value.split(",") if item.strip()]

@@ -1,0 +1,51 @@
+stages:
+  - validate
+  - integration
+
+variables:
+  UV_CACHE_DIR: "$CI_PROJECT_DIR/.uv-cache"
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+
+cache:
+  key: "$CI_COMMIT_REF_SLUG-uv"
+  paths:
+    - .uv-cache/
+
+default:
+  image: python:3.12-slim
+  before_script:
+    - python --version
+    - python -m pip install --upgrade pip uv
+
+unit_tests:
+  stage: validate
+  script:
+    - uv run --project asimon-agent/cairn --with pytest python -m pytest asimon-agent/cairn/tests
+
+compile_check:
+  stage: validate
+  script:
+    - uv run --project asimon-agent/cairn python -m compileall -q asimon-agent/cairn/src/cairn/ctf asimon-agent/cairn/src/cairn/dispatcher asimon-agent/cairn/src/cairn/server asimon-agent/cairn/tests
+
+security_policy:
+  stage: validate
+  script:
+    - uv run --project asimon-agent/cairn --with pytest python -m pytest asimon-agent/cairn/tests/test_worker_security_flags.py
+
+docker_smoke:
+  stage: integration
+  image: docker:27-cli
+  services:
+    - docker:27-dind
+  variables:
+    DOCKER_HOST: tcp://docker:2375
+    DOCKER_TLS_CERTDIR: ""
+  before_script:
+    - docker version
+  script:
+    - cd asimon-agent
+    - docker compose config
+    - docker compose build --pull
+  rules:
+    - when: manual
+      allow_failure: true
