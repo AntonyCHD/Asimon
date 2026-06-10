@@ -10,7 +10,7 @@ import requests
 
 from asimon.dispatcher.config import DispatchConfig, WorkerConfig
 from asimon.dispatcher.models import ReasonCheckpoint, RunningTask
-from asimon.dispatcher.protocol.client import asimonClient
+from asimon.dispatcher.protocol.client import CairnClient
 from asimon.dispatcher.runtime.cancellation import TaskCancellation
 from asimon.dispatcher.runtime.containers import ContainerManager
 from asimon.dispatcher.runtime.startup_healthcheck import format_failure_summary, run_startup_healthchecks

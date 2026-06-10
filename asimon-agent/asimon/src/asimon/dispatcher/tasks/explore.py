@@ -6,7 +6,7 @@ import time
 from asimon.dispatcher.config import DispatchConfig, WorkerConfig
 from asimon.dispatcher.contracts import parse_json_output, validate_explore_payload
 from asimon.dispatcher.prompting import load_prompt, render_prompt
-from asimon.dispatcher.protocol.client import asimonClient
+from asimon.dispatcher.protocol.client import CairnClient
 from asimon.dispatcher.runtime.cancellation import TaskCancellation
 from asimon.dispatcher.runtime.containers import ContainerManager
 from asimon.dispatcher.runtime.heartbeat import HeartbeatLease
@@ -15,6 +15,7 @@ from asimon.dispatcher.tasks.common import (
     cancel_reason,
     did_timeout,
     project_challenge_timeout,
+    project_challenge_context,
     project_allows_conclude_fallback,
     preview,
     record_worker_tool_events,
@@ -107,6 +108,7 @@ def run_explore_task(
                 ),
                 "intent_id": intent.id,
                 "intent_description": intent.description,
+                "challenge_context": project_challenge_context(client, project.project.id),
             },
         )
 
@@ -328,6 +330,7 @@ def _try_conclude_fallback(
             ),
             "intent_id": intent.id,
             "intent_description": intent.description,
+            "challenge_context": project_challenge_context(client, project_id),
         },
     )
     conclude_argv = driver.build_conclude(worker, prompt, session)

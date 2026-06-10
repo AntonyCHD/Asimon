@@ -11,7 +11,7 @@ from asimon.dispatcher.prompting import (
     load_prompt,
     render_prompt,
 )
-from asimon.dispatcher.protocol.client import asimonClient
+from asimon.dispatcher.protocol.client import CairnClient
 from asimon.dispatcher.runtime.cancellation import TaskCancellation
 from asimon.dispatcher.runtime.containers import ContainerManager
 from asimon.dispatcher.runtime.heartbeat import HeartbeatLease
@@ -19,6 +19,7 @@ from asimon.dispatcher.tasks.common import (
     best_effort_release_reason,
     cancel_reason,
     did_timeout,
+    project_challenge_context,
     preview,
     run_healthcheck,
     run_worker_process,
@@ -120,6 +121,7 @@ def run_reason_task(
                 "fact_ids": format_fact_ids(allowed_fact_ids),
                 "open_intents": format_open_intents(open_intents),
                 "max_intents": str(config.tasks.reason.max_intents),
+                "challenge_context": project_challenge_context(client, project.project.id),
             },
         )
 

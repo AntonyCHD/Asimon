@@ -41,3 +41,8 @@ Normal return example:
 ```
 {hints}
 ```
+
+## Challenge Context
+```json
+{challenge_context}
+```

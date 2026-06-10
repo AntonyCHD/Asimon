@@ -21,6 +21,7 @@ Return the following only after you have confirmed a valid flag and have written
 
 # Rules
 - Hints are optional helper context only. Absence of Hints is not a reason to wait, stall, reject, or request clarification.
+- Use Challenge Context when it is available. Treat `challenge_type` as the task category and adapt the strategy accordingly; do not assume every task is Web CTF when the metadata says otherwise.
 - The authorized CTF target is defined only by Origin/Goal/Hints and the target URL embedded there. Asimon WebUI/API/control-plane endpoints are not challenge targets: do not enumerate, fetch, scan, or use `127.0.0.1:8000`, `localhost:8000`, `asimon-server:8000`, `/openapi.json`, `/docs`, `/projects`, previous project exports, or historical flags from other projects as evidence for this task.
 - If the authorized target is unreachable, record that confirmed unreachable fact. Do not pivot to the Asimon control plane or previous projects to compensate for an unreachable target.
 - If the problem is not yet solved but you have confirmed meaningful progress, return a `fact` so the graph can continue with later reasoning and exploration steps.
@@ -48,4 +49,9 @@ Return the following only after you have confirmed a valid flag and have written
 ## Hints
 ```
 {hints}
+```
+
+## Challenge Context
+```json
+{challenge_context}
 ```

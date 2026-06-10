@@ -37,11 +37,11 @@ WORKER_ENV_KEYS: dict[WorkerType, tuple[str, ...]] = {
 }
 
 DEFAULT_PROMPT_REQUIRED_TOKENS: dict[str, tuple[str, ...]] = {
-    "reason.md": ("{graph_yaml}", "{fact_ids}", "{open_intents}", "{max_intents}"),
-    "explore.md": ("{graph_yaml}", "{intent_id}", "{intent_description}"),
-    "explore_conclude.md": ("{graph_yaml}", "{intent_id}", "{intent_description}"),
-    "bootstrap.md": ("{origin}", "{goal}", "{hints}"),
-    "bootstrap_conclude.md": ("{origin}", "{goal}", "{hints}"),
+    "reason.md": ("{graph_yaml}", "{challenge_context}", "{fact_ids}", "{open_intents}", "{max_intents}"),
+    "explore.md": ("{graph_yaml}", "{challenge_context}", "{intent_id}", "{intent_description}"),
+    "explore_conclude.md": ("{graph_yaml}", "{challenge_context}", "{intent_id}", "{intent_description}"),
+    "bootstrap.md": ("{origin}", "{goal}", "{hints}", "{challenge_context}"),
+    "bootstrap_conclude.md": ("{origin}", "{goal}", "{hints}", "{challenge_context}"),
 }
 
 ENV_VAR_PATTERN = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)\}")

@@ -3,6 +3,9 @@ from __future__ import annotations
 import unittest
 
 from asimon.dispatcher.contracts import validate_bootstrap_execute_payload, validate_reason_payload
+from asimon.dispatcher.config import validate_prompt_resources
+from asimon.dispatcher.tasks.common import format_challenge_context
+from asimon.server.models import ChallengeBudgetModel, ChallengeRun
 
 
 WRITEUP = """## Writeup
@@ -25,6 +28,30 @@ flag{ok}
 
 
 class BootstrapContractTests(unittest.TestCase):
+    def test_default_prompts_include_required_challenge_context(self) -> None:
+        validate_prompt_resources("default")
+
+    def test_challenge_context_preserves_task_category_metadata(self) -> None:
+        context = format_challenge_context(
+            ChallengeRun(
+                id="cr001",
+                project_id="p001",
+                target_url="http://127.0.0.1:8080/",
+                challenge_type="Crypto CTF",
+                goal="Recover the flag from the provided ciphertext.",
+                flag_pattern=r"flag\{[^}\s]{1,256}\}",
+                allowed_hosts=["127.0.0.1:8080"],
+                budget=ChallengeBudgetModel(max_rounds=4, max_tool_calls=12, max_seconds=90),
+                status="active",
+                created_at="2026-06-10T00:00:00Z",
+            )
+        )
+
+        self.assertIn('"available": true', context)
+        self.assertIn('"challenge_type": "Crypto CTF"', context)
+        self.assertIn('"allowed_hosts"', context)
+        self.assertIn('"max_tool_calls": 12', context)
+
     def test_bootstrap_accepts_fact_only_progress(self) -> None:
         kind, data = validate_bootstrap_execute_payload(
             {

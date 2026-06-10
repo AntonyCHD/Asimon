@@ -10,7 +10,7 @@ from asimon.dispatcher.contracts import (
     validate_bootstrap_execute_payload,
 )
 from asimon.dispatcher.prompting import format_hints, load_prompt, render_prompt
-from asimon.dispatcher.protocol.client import asimonClient
+from asimon.dispatcher.protocol.client import CairnClient
 from asimon.dispatcher.runtime.cancellation import TaskCancellation
 from asimon.dispatcher.runtime.containers import ContainerManager
 from asimon.dispatcher.runtime.heartbeat import HeartbeatLease
@@ -19,6 +19,7 @@ from asimon.dispatcher.tasks.common import (
     cancel_reason,
     did_timeout,
     project_challenge_timeout,
+    project_challenge_context,
     project_allows_conclude_fallback,
     preview,
     run_healthcheck,
@@ -101,7 +102,7 @@ def run_bootstrap_task(
 
         prompt = render_prompt(
             load_prompt(config.runtime.prompt_group, "bootstrap.md"),
-            _bootstrap_prompt_replacements(project),
+            _bootstrap_prompt_replacements(project, project_challenge_context(client, project.project.id)),
         )
 
         session = driver.prepare_session()
@@ -324,7 +325,7 @@ def _try_conclude_fallback(
 
     prompt = render_prompt(
         load_prompt(config.runtime.prompt_group, "bootstrap_conclude.md"),
-        _bootstrap_prompt_replacements(project),
+        _bootstrap_prompt_replacements(project, project_challenge_context(client, project.project.id)),
     )
     conclude_argv = driver.build_conclude(worker, prompt, session)
     LOG.info("starting bootstrap conclude fallback project=%s intent=%s worker=%s", project.project.id, intent.id, worker.name)
@@ -427,7 +428,7 @@ def _try_conclude_fallback(
     )
 
 
-def _bootstrap_prompt_replacements(project: ProjectDetail) -> dict[str, str]:
+def _bootstrap_prompt_replacements(project: ProjectDetail, challenge_context: str) -> dict[str, str]:
     facts = {fact.id: fact.description for fact in project.facts}
     hints = [
         {
@@ -442,6 +443,7 @@ def _bootstrap_prompt_replacements(project: ProjectDetail) -> dict[str, str]:
         "origin": facts.get("origin", ""),
         "goal": facts.get("goal", ""),
         "hints": format_hints(hints),
+        "challenge_context": challenge_context,
     }
 
 

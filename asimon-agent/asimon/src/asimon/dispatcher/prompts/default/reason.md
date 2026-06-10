@@ -29,6 +29,7 @@ If Goal has not been satisfied and no new intent should currently be proposed, r
 
 ## Rules
 - First determine whether the facts contain a definitively valid flag and enough evidence to write a complete report. A valid flag alone is not sufficient for completion: completion requires both confirmed flag evidence and a complete Chinese Markdown writeup.
+- Use Challenge Context when it is available. Treat `challenge_type` as the task category when judging progress and proposing next intents; do not assume every task is Web CTF when the metadata says otherwise.
 - If completion is appropriate, `data.complete.from` must come from `Valid facts`, and `data.complete.description` must be the final Chinese Markdown writeup. Start it with `## Writeup`.
 - The final writeup must include at least: 题目信息、目标与范围、漏洞成因、关键利用步骤、Flag、复现步骤、修复建议.
 - When writing the final writeup, do not run additional tools only for formatting or prose. Use already confirmed evidence and produce the writeup directly.
@@ -47,6 +48,11 @@ If Goal has not been satisfied and no new intent should currently be proposed, r
 ### Graph
 ```
 {graph_yaml}
+```
+
+### Challenge Context
+```json
+{challenge_context}
 ```
 
 ### Valid facts

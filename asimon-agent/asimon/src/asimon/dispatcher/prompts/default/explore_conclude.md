@@ -31,6 +31,11 @@ Normal return example:
 {graph_yaml}
 ```
 
+## Challenge Context
+```json
+{challenge_context}
+```
+
 ## Current Intent
 ```
 {intent_id}

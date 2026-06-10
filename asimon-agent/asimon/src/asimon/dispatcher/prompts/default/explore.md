@@ -17,6 +17,7 @@ Normal return example:
 
 # Rules
 - Exploring the direction of an Intent may be valuable or may fail. If you cannot get closer to Goal through this Intent, then end the task, but before ending, make sure you have thoroughly explored this Intent.
+- Use Challenge Context when it is available. Treat `challenge_type` as the task category and adapt the strategy accordingly; do not assume every task is Web CTF when the metadata says otherwise.
 - The authorized CTF target is defined only by the graph facts, Goal, and Current Intent. Asimon WebUI/API/control-plane endpoints are not challenge targets: do not enumerate, fetch, scan, or use `127.0.0.1:8000`, `localhost:8000`, `asimon-server:8000`, `/openapi.json`, `/docs`, `/projects`, previous project exports, or historical flags from other projects as evidence for this task.
 - If the authorized target is unreachable, record that confirmed unreachable fact for this Intent. Do not pivot to the Asimon control plane or previous projects to compensate for an unreachable target.
 - If you later receive a conclude-phase instruction in the same session, that newer conclude instruction overrides this exploration instruction immediately. In conclude phase, you must stop exploring, stop waiting, stop running or planning further actions, and return the required summary JSON right away.
@@ -28,6 +29,11 @@ Normal return example:
 ## Graph
 ```
 {graph_yaml}
+```
+
+## Challenge Context
+```json
+{challenge_context}
 ```
 
 ## Current Intent

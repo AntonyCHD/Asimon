@@ -8,11 +8,13 @@ from dataclasses import dataclass
 from typing import Any
 
 from asimon.dispatcher.config import WorkerConfig
-from asimon.dispatcher.protocol.client import asimonClient
+from asimon.dispatcher.prompting import format_json_block
+from asimon.dispatcher.protocol.client import CairnClient
 from asimon.dispatcher.runtime.cancellation import TaskCancellation
 from asimon.dispatcher.runtime.containers import ContainerManager
 from asimon.dispatcher.runtime.heartbeat import HeartbeatLease
 from asimon.dispatcher.runtime.process import ProcessResult
+from asimon.server.models import ChallengeRun
 
 HEALTHCHECK_COMMUNICATE_GRACE_SECONDS = 10
 PROCESS_COMMUNICATE_GRACE_SECONDS = 15
@@ -200,6 +202,44 @@ def project_challenge_timeout(client: CairnClient, project_id: str, fallback_sec
     if not challenges:
         return fallback_seconds
     return max(1, int(challenges[-1].budget.max_seconds))
+
+
+def project_challenge_context(client: CairnClient, project_id: str) -> str:
+    try:
+        challenges = client.list_challenges(project_id)
+    except Exception as exc:
+        LOG.warning("challenge context lookup failed project=%s error=%s", project_id, exc)
+        return format_challenge_context(None, lookup_error=str(exc))
+    if not challenges:
+        return format_challenge_context(None)
+    return format_challenge_context(challenges[-1])
+
+
+def format_challenge_context(challenge: ChallengeRun | None, *, lookup_error: str | None = None) -> str:
+    if challenge is None:
+        payload: dict[str, Any] = {
+            "available": False,
+            "note": "No challenge metadata is attached to this project yet. Use Origin, Goal, and graph facts.",
+        }
+        if lookup_error:
+            payload["lookup_error"] = preview(lookup_error, 300)
+        return format_json_block(payload)
+
+    return format_json_block(
+        {
+            "available": True,
+            "id": challenge.id,
+            "challenge_type": challenge.challenge_type,
+            "target_url": challenge.target_url,
+            "goal": challenge.goal,
+            "flag_pattern": challenge.flag_pattern,
+            "allowed_hosts": challenge.allowed_hosts,
+            "budget": challenge.budget.model_dump(),
+            "status": challenge.status,
+            "created_at": challenge.created_at,
+            "completed_at": challenge.completed_at,
+        }
+    )
 
 
 def _tool_target(tool_name: str, tool_input: dict[str, Any]) -> str:
