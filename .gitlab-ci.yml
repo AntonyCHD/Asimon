@@ -22,17 +22,17 @@ default:
 unit_tests:
   stage: validate
   script:
-    - uv run --project asimon-agent/cairn --with pytest python -m pytest asimon-agent/cairn/tests
+    - uv run --project asimon-agent/asimon --with pytest python -m pytest asimon-agent/asimon/tests
 
 compile_check:
   stage: validate
   script:
-    - uv run --project asimon-agent/cairn python -m compileall -q asimon-agent/cairn/src/cairn/ctf asimon-agent/cairn/src/cairn/dispatcher asimon-agent/cairn/src/cairn/server asimon-agent/cairn/tests
+    - uv run --project asimon-agent/asimon python -m compileall -q asimon-agent/asimon/src/asimon/ctf asimon-agent/asimon/src/asimon/dispatcher asimon-agent/asimon/src/asimon/server asimon-agent/asimon/tests
 
 security_policy:
   stage: validate
   script:
-    - uv run --project asimon-agent/cairn --with pytest python -m pytest asimon-agent/cairn/tests/test_worker_security_flags.py
+    - uv run --project asimon-agent/asimon --with pytest python -m pytest asimon-agent/asimon/tests/test_worker_security_flags.py
 
 docker_smoke:
   stage: integration

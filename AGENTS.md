@@ -21,7 +21,7 @@ asimon/
 ├── 调研报告.md               # 小组调研报告
 ├── docs/                     # 课程交付文档，必须保持最新
 ├── scripts/                  # 验证脚本
-└── asimon-agent/             # Cairn 二次开发源码
+└── asimon-agent/             # Asimon 源码，基于 Cairn 二次开发
 ```
 
 ### 4. 开发原则
@@ -37,9 +37,9 @@ asimon/
 ### 5. 推荐验证
 
 ```powershell
-cd "C:\Users\31982\Desktop\代码\网络空间安全综合实践※\asimon"
-uv run --project asimon-agent/cairn --with pytest python -m pytest asimon-agent/cairn/tests
-uv run --project asimon-agent/cairn python -m compileall -q asimon-agent/cairn/src/cairn/ctf asimon-agent/cairn/src/cairn/dispatcher asimon-agent/cairn/src/cairn/server asimon-agent/cairn/tests
+cd asimon
+uv run --project asimon-agent/asimon --with pytest python -m pytest asimon-agent/asimon/tests
+uv run --project asimon-agent/asimon python -m compileall -q asimon-agent/asimon/src/asimon/ctf asimon-agent/asimon/src/asimon/dispatcher asimon-agent/asimon/src/asimon/server asimon-agent/asimon/tests
 
 cd .\asimon-agent
 docker compose up -d --build

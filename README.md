@@ -36,13 +36,13 @@
 └───────────────────────────────┬──────────────────────────────────────┘
                                 │ HTTP API
 ┌───────────────────────────────▼──────────────────────────────────────┐
-│                              Cairn Server                             │
+│                             Asimon Server                             │
 │ Project / Fact / Intent / Hint / ToolCall / FlagResult / Writeup      │
 │ SQLite 持久化；提供项目状态、图谱状态、结果与前端静态资源              │
 └───────────────────────────────┬──────────────────────────────────────┘
                                 │ Dispatcher Protocol
 ┌───────────────────────────────▼──────────────────────────────────────┐
-│                            Cairn Dispatcher                           │
+│                           Asimon Dispatcher                           │
 │ 读取项目图 → 选择 bootstrap/reason/explore → 派发 worker → 写回结果    │
 │ 负责任务超时、暂停恢复、项目完成、项目删除与容器清理                  │
 └──────────────┬───────────────────────────────────────────┬───────────┘
@@ -115,7 +115,7 @@ http://host.docker.internal:32494/
 5. 创建后 dispatcher 自动启动对应 project worker 容器。
 6. 左侧查看 OODA 图谱：边是行动/意图，节点是行动产出的事实；起点和目标保持固定语义颜色，完成后的轮次节点/边按 Rn 区分。
 7. 右侧查看 flag、writeup 预览/编辑/下载、当前边绑定的 Claude Code 工具调用；未选中边时不展示全局工具调用。
-8. 删除项目会同步删除 `cairn-dispatch-<project_id>` 容器；历史版本残留容器需人工确认后清理。
+8. 删除项目会同步删除 `asimon-dispatch-<project_id>` 容器；历史版本残留容器需人工确认后清理。
 
 ### 7. 文档入口
 
@@ -143,12 +143,12 @@ docker compose up -d --build
 docker compose down
 
 # 日志
-docker compose logs -f cairn-server
-docker compose logs -f cairn-dispatcher
+docker compose logs -f asimon-server
+docker compose logs -f asimon-dispatcher
 
 # 测试
-uv run --project cairn --with pytest python -m pytest cairn/tests/test_static_ui.py
-uv run --project cairn --with pytest python -m pytest cairn/tests
+uv run --project asimon --with pytest python -m pytest asimon/tests/test_static_ui.py
+uv run --project asimon --with pytest python -m pytest asimon/tests
 ```
 
 ### 9. CI/CD
@@ -156,7 +156,7 @@ uv run --project cairn --with pytest python -m pytest cairn/tests
 仓库根目录 `.gitlab-ci.yml` 定义了后续迭代的最小流水线：
 
 ```text
-unit_tests       运行 cairn/tests 全量单元测试
+unit_tests       运行 asimon/tests 全量单元测试
 compile_check    编译核心源码和测试，提前发现语法/导入错误
 security_policy  扫描 worker 适配器，禁止危险权限绕过参数回归
 docker_smoke     手动 Docker Compose 配置/构建验证

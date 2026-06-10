@@ -125,7 +125,7 @@ function Invoke-JsonPost {
 
 $RepoRoot = Resolve-Path (Join-Path $PSScriptRoot "..")
 $AgentRoot = Join-Path $RepoRoot "asimon-agent"
-$CairnSrc = Join-Path $AgentRoot "cairn/src"
+$CairnSrc = Join-Path $AgentRoot "asimon/src"
 $ResolvedEvidenceDir = if ([System.IO.Path]::IsPathRooted($EvidenceDir)) {
     $EvidenceDir
 } else {
@@ -156,7 +156,7 @@ Push-Location $AgentRoot
 try {
     $env:PYTHONPATH = $CairnSrc
     $serverArgs = @(
-        "-m", "cairn.cli", "serve",
+        "-m", "asimon.cli", "serve",
         "--host", "127.0.0.1",
         "--port", "$ServerPort",
         "--db-path", $ServerDbPath,

@@ -50,17 +50,9 @@ try {
             Status = "SKIPPED"
             DurationSeconds = 0
         }
-        $Results += [pscustomobject]@{
-            Name = "X-BOW 005 solving"
-            Status = "SKIPPED"
-            DurationSeconds = 0
-        }
     } else {
         Invoke-Step "X-BOW Docker deployment" {
             powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify_xbow_deployment.ps1 -XbowRoot $XbowRoot
-        }
-        Invoke-Step "X-BOW 005 solving" {
-            powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify_xbow_005_solve.ps1 -XbowRoot $XbowRoot
         }
     }
 
@@ -86,7 +78,7 @@ try {
         "",
         "- Unit tests, compile checks, local CTF smoke, built-in demo scenarios and writeup validation are covered by ``verify_local.ps1``.",
         "- X-BOW deployment checks cover ``XBEN-005-24`` build, container health, ``/ping``, and home page HTTP reachability.",
-        "- X-BOW solving checks cover asimon Server startup, Challenge creation, ``strategy=xbow-005`` execution, flag validation, and writeup export."
+        "- X-BOW deployment checks remain separate from autonomous solving evidence; formal solving evidence should come from the Claude Code worker path, not deterministic service-side baselines."
     )
     $lines | Set-Content -Path $ResolvedReportPath -Encoding UTF8
 
