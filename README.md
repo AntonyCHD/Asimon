@@ -84,10 +84,9 @@ docker compose ps
 http://localhost:8000
 ```
 
-如 GHCR 拉取失败，先配置 Docker Desktop 代理，或手动拉取：
+应用镜像基于官方 Python 镜像构建，构建阶段会从阿里云 PyPI 镜像安装 `uv`。如 worker 容器的 GHCR 拉取失败，先配置 Docker Desktop 代理，或手动拉取：
 
 ```powershell
-docker pull ghcr.io/astral-sh/uv:python3.13-trixie
 docker pull ghcr.io/oritera/cairn-worker-container:latest
 ```
 
