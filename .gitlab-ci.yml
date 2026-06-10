@@ -5,6 +5,7 @@ stages:
 variables:
   UV_CACHE_DIR: "$CI_PROJECT_DIR/.uv-cache"
   PIP_DISABLE_PIP_VERSION_CHECK: "1"
+  PYPI_INDEX_URL: "https://mirrors.tuna.tsinghua.edu.cn/pypi/web/simple"
 
 cache:
   key: "$CI_COMMIT_REF_SLUG-uv"
@@ -13,8 +14,11 @@ cache:
 
 default:
   image: python:3.12-slim
+  tags:
+    - H5
   before_script:
     - python --version
+    - pip config set global.index-url "$PYPI_INDEX_URL"
     - python -m pip install --upgrade pip uv
 
 unit_tests:
@@ -35,6 +39,8 @@ security_policy:
 docker_smoke:
   stage: integration
   image: docker:27-cli
+  tags:
+    - H5
   services:
     - docker:27-dind
   variables:
