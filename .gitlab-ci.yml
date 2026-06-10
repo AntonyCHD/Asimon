@@ -14,8 +14,6 @@ cache:
 
 default:
   image: python:3.12-slim
-  tags:
-    - H5
   before_script:
     - python --version
     - pip config set global.index-url "$PYPI_INDEX_URL"
@@ -39,8 +37,6 @@ security_policy:
 docker_smoke:
   stage: integration
   image: docker:27-cli
-  tags:
-    - H5
   services:
     - docker:27-dind
   variables:

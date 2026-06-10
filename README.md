@@ -130,6 +130,7 @@ http://host.docker.internal:32494/
 | [docs/06_演示视频脚本.md](docs/06_演示视频脚本.md) | 现场答辩与演示脚本 |
 | [docs/07_最终就绪审计.md](docs/07_最终就绪审计.md) | 最终提交前审计清单 |
 | [docs/08_评审整改计划与落实跟踪.md](docs/08_评审整改计划与落实跟踪.md) | AI 评审问题整改计划、证据和剩余风险 |
+| [docs/09_CI_Runner_搭建说明.md](docs/09_CI_Runner_搭建说明.md) | GitLab Runner 阻塞原因、项目专属 Runner 搭建与验证顺序 |
 | [AGENTS.md](AGENTS.md) | AI 工具继续开发说明 |
 
 ### 8. 常用命令
@@ -160,6 +161,8 @@ compile_check    编译核心源码和测试，提前发现语法/导入错误
 security_policy  扫描 worker 适配器，禁止危险权限绕过参数回归
 docker_smoke     手动 Docker Compose 配置/构建验证
 ```
+
+如果 GitLab 作业提示 blocked/pending 且没有可用 Runner，参考 [docs/09_CI_Runner_搭建说明.md](docs/09_CI_Runner_搭建说明.md)。远端 Runner 暂不可用时，可先用 `scripts/verify_ci_local.ps1` 复现 validate 阶段。
 
 ### 10. 安全边界
 
