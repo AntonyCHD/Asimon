@@ -25,7 +25,7 @@
 - 任务完成标准从“拿到 flag”升级为“正确 flag + 完整中文 writeup”；
 - WebUI 右侧聚焦 flag、writeup 预览/编辑/下载、与图谱边绑定的工具调用；
 - Claude Code worker 默认使用 `--permission-mode auto` 与受限工具列表，不再默认跳过权限检查；
-- 新增 GitLab CI，自动运行单元测试、编译检查和 worker 安全策略回归测试。
+- 保留本地质量门禁脚本，覆盖单元测试、编译检查和 worker 安全策略回归测试。
 
 ### 3. 架构图
 
@@ -151,18 +151,17 @@ uv run --project asimon --with pytest python -m pytest asimon/tests/test_static_
 uv run --project asimon --with pytest python -m pytest asimon/tests
 ```
 
-### 9. CI/CD
+### 9. 本地质量门禁
 
-仓库根目录 `.gitlab-ci.yml` 定义了后续迭代的最小流水线：
+仓库根目录 `scripts/verify_local_quality.ps1` 用于复现正式提交前的最小质量检查：
 
 ```text
 unit_tests       运行 asimon/tests 全量单元测试
 compile_check    编译核心源码和测试，提前发现语法/导入错误
-security_policy  扫描 worker 适配器，禁止危险权限绕过参数回归
-docker_smoke     手动 Docker Compose 配置/构建验证
+security_policy  扫描 worker 适配器与交付配置，禁止危险权限和 host 网络回归
 ```
 
-如果 GitLab 作业提示 blocked/pending 且没有可用 Runner，需要在项目 CI/CD 设置中启用 shared、group 或 project runner。远端 Runner 暂不可用时，可先用 `scripts/verify_ci_local.ps1` 复现 validate 阶段。
+当前远端仓库没有可用 runner，因此正式交付不提交 `.gitlab-ci.yml`。推送前在本地运行：`powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify_local_quality.ps1`。
 
 ### 10. 安全边界
 

@@ -32,7 +32,7 @@ try {
         uv run --project asimon-agent/asimon --with pytest python -m pytest asimon-agent/asimon/tests/test_worker_security_flags.py
     }
 
-    Write-Host "OK: local CI-equivalent validation passed."
+    Write-Host "OK: local quality gate passed."
 } finally {
     Pop-Location
 }
