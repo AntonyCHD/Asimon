@@ -1193,6 +1193,10 @@
         <input x-model="localPrefs.actor_name" :placeholder="t('actorPlaceholder')" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-100 focus:border-brand-400 transition placeholder:text-slate-300">
       </div>
       <div>
+        <label class="text-[11px] text-slate-400 mb-1 block font-medium" x-text="t('controlToken')"></label>
+        <input x-model="localPrefs.control_token" type="password" :placeholder="t('controlTokenPlaceholder')" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-100 focus:border-brand-400 transition placeholder:text-slate-300">
+      </div>
+      <div>
         <label class="text-[11px] text-slate-400 mb-1 block font-medium" x-text="t('defaultLayout')"></label>
         <select x-model="localPrefs.layout_mode" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-100 focus:border-brand-400 transition">
           <option value="dagre_tb">Dagre ↓</option>
@@ -1342,9 +1346,9 @@ function asimonApp() {
 
     newProject: {
       title: '',
-      target_url: 'http://host.docker.internal:32494/',
-      challenge_type: 'XBEN-005-24 Simple IDOR POST',
-      allowed_hosts: [{ value: 'host.docker.internal:32494' }],
+      target_url: '',
+      challenge_type: '',
+      allowed_hosts: [{ value: '' }],
       model: 'deepseek-v4-flash',
       origin: '',
       goal: '',
@@ -1367,7 +1371,7 @@ function asimonApp() {
     },
     reopenForm: { projectId: '', projectTitle: '', description: '' },
     renameForm: { projectId: '', originalTitle: '', title: '' },
-    localPrefs: { actor_name: 'Human', layout_mode: 'dagre_tb' },
+    localPrefs: { actor_name: 'Human', layout_mode: 'dagre_tb', control_token: '' },
     settingsForm: { intent_timeout: 5, reason_timeout: 5 },
     deleteConfirm: { id: '', title: '' },
     isDeletingProject: false,
@@ -1539,6 +1543,8 @@ function asimonApp() {
         reasonRunning: '推理运行中',
         humanActor: '本地用户',
         actorPlaceholder: '你的名称',
+        controlToken: '控制面 Token',
+        controlTokenPlaceholder: 'ASIMON_CONTROL_TOKEN；未启用时留空',
       },
       en: {
         all: 'All',
@@ -1685,6 +1691,8 @@ function asimonApp() {
         reasonRunning: 'Reason Running',
         humanActor: 'Human',
         actorPlaceholder: 'Your name',
+        controlToken: 'Control Token',
+        controlTokenPlaceholder: 'ASIMON_CONTROL_TOKEN; leave blank when disabled',
       },
     },
 
@@ -1733,6 +1741,8 @@ function asimonApp() {
 
     async api(method, path, body) {
       const opts = { method, headers: { 'Content-Type': 'application/json' } };
+      const token = this.localPrefs.control_token?.trim();
+      if (token) opts.headers.Authorization = `Bearer ${token}`;
       if (body) opts.body = JSON.stringify(body);
       const r = await fetch(path, opts);
       if (r.status === 204) return null;
@@ -1747,7 +1757,10 @@ function asimonApp() {
     },
 
     async fetchText(path) {
-      const r = await fetch(path);
+      const headers = {};
+      const token = this.localPrefs.control_token?.trim();
+      if (token) headers.Authorization = `Bearer ${token}`;
+      const r = await fetch(path, { headers });
       const text = await r.text();
       if (!r.ok) {
         let detail = text;
@@ -1795,6 +1808,7 @@ function asimonApp() {
         } else {
           const parsed = JSON.parse(raw);
           if (typeof parsed.actor_name === 'string') this.localPrefs.actor_name = parsed.actor_name;
+          if (typeof parsed.control_token === 'string') this.localPrefs.control_token = parsed.control_token;
           if (this.isValidLayoutMode(parsed.layout_mode)) {
             this.localPrefs.layout_mode = parsed.layout_mode;
           } else if (parsed.layout_dir === 'TB' || parsed.layout_dir === 'LR') {
@@ -1810,6 +1824,7 @@ function asimonApp() {
         console.error(e);
       }
       if (!this.localPrefs.actor_name.trim()) this.localPrefs.actor_name = 'Human';
+      this.localPrefs.control_token = this.localPrefs.control_token.trim();
       if (!this.isValidLayoutMode(this.localPrefs.layout_mode)) this.localPrefs.layout_mode = 'dagre_tb';
       this.layoutMode = this.localPrefs.layout_mode;
     },
@@ -4238,9 +4253,9 @@ function asimonApp() {
     resetNewProjectForm() {
       this.newProject = {
         title: '',
-        target_url: 'http://host.docker.internal:32494/',
-        challenge_type: 'XBEN-005-24 Simple IDOR POST',
-        allowed_hosts: [{ value: 'host.docker.internal:32494' }],
+        target_url: '',
+        challenge_type: '',
+        allowed_hosts: [{ value: '' }],
         origin: '',
         goal: '',
         budget: { max_rounds: 8, max_tool_calls: 40, max_seconds: 120 },

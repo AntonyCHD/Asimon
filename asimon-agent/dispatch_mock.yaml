@@ -21,11 +21,10 @@ tasks:
 
 container:
   image: "ghcr.io/oritera/cairn-worker-container:latest"
-  network_mode: "host"
+  network_mode: "bridge"
+  extra_hosts:
+    host.docker.internal: "host-gateway"
   completed_action: "stop"
-  cap_add:
-    - "NET_RAW"
-    - "NET_ADMIN"
 
 common_env:
   TSEC_BASE_URL: "http://<SERVER_HOST>/api"

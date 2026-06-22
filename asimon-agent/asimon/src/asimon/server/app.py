@@ -8,6 +8,7 @@ from fastapi.staticfiles import StaticFiles
 from asimon import __version__
 from asimon.server import db
 from asimon.server.routers import challenges, export, hints, intents, projects, settings
+from asimon.server.security import control_plane_auth_middleware
 
 STATIC_DIR = Path(__file__).parent / "static"
 
@@ -24,6 +25,8 @@ app = FastAPI(
     version=__version__,
     lifespan=lifespan,
 )
+
+app.middleware("http")(control_plane_auth_middleware)
 
 app.include_router(settings.router)
 app.include_router(projects.router)

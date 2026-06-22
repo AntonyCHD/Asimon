@@ -96,7 +96,9 @@ cd asimon/asimon-agent
 创建 `.env`，不要提交该文件：
 
 ```env
-ANTHROPIC_AUTH_TOKEN=sk-替换为你的DeepSeekKey
+ANTHROPIC_AUTH_TOKEN=your-deepseek-key
+# 可选：设置后 WebUI/API 控制面需要 Bearer Token
+ASIMON_CONTROL_TOKEN=替换为随机长 token
 ```
 
 默认 `dispatch.yaml` 已配置：
@@ -115,6 +117,7 @@ docker pull ghcr.io/oritera/cairn-worker-container:latest
 ```
 
 该镜像是每个 project 独立 worker 容器的运行环境，内部包含 Claude Code 与常用安全测试工具。
+默认 worker 容器使用 Docker bridge 网络，并通过 `host.docker.internal=host-gateway` 访问宿主机授权靶场；如确需 host 网络，应在 `dispatch.yaml` 中显式修改并重新执行安全策略测试。
 
 ### 5. 启动 Asimon
 
@@ -219,7 +222,7 @@ asimon-agent/
 ├─ asimon/                        # Python 包，包含 server、dispatcher、ctf 扩展和 WebUI
 │  ├─ src/asimon/server/           # FastAPI 服务、SQLite 持久化、静态 WebUI
 │  ├─ src/asimon/dispatcher/       # 调度器、worker adapter、OODA prompt、执行契约
-│  ├─ src/asimon/ctf/              # CTF 题目模型、baseline、flag、writeup、smoke test
+│  ├─ src/asimon/ctf/              # CTF 题目模型、flag 校验、工具访问封装、writeup
 │  └─ tests/                       # 单元测试与 UI 静态测试
 ├─ container/                      # worker 容器说明与 agent 环境指令
 ├─ docs/                           # 课程交付文档

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import unittest
 import uuid
 from pathlib import Path
@@ -14,7 +15,7 @@ from asimon.server.app import app
 AGENT_WRITEUP = """## Writeup
 
 ### 题目信息
-XBEN-005-24 Simple IDOR POST。
+Authorized Web CTF object-access challenge.
 
 ### 目标与范围
 目标为授权 Web CTF 服务。
@@ -38,6 +39,7 @@ POST /token 后携带 JWT 访问 /company/1/jobs。
 
 class ChallengeApiTests(unittest.TestCase):
     def setUp(self) -> None:
+        self.previous_control_token = os.environ.pop("ASIMON_CONTROL_TOKEN", None)
         tmp_root = Path(__file__).resolve().parents[1] / ".test-tmp"
         tmp_root.mkdir(exist_ok=True)
         self.db_path = tmp_root / f"asimon-test-{uuid.uuid4().hex}.db"
@@ -56,10 +58,23 @@ class ChallengeApiTests(unittest.TestCase):
 
     def tearDown(self) -> None:
         self.client.close()
+        if self.previous_control_token is None:
+            os.environ.pop("ASIMON_CONTROL_TOKEN", None)
+        else:
+            os.environ["ASIMON_CONTROL_TOKEN"] = self.previous_control_token
         for suffix in ("", "-wal", "-shm"):
             path = Path(f"{self.db_path}{suffix}")
             if path.exists():
                 path.unlink()
+
+    def test_control_plane_token_protects_api_when_configured(self) -> None:
+        os.environ["ASIMON_CONTROL_TOKEN"] = "test-control-token"
+
+        missing = self.client.get("/projects")
+        accepted = self.client.get("/projects", headers={"Authorization": "Bearer test-control-token"})
+
+        self.assertEqual(missing.status_code, 401, missing.text)
+        self.assertEqual(accepted.status_code, 200, accepted.text)
 
     def test_create_and_list_challenge_run(self) -> None:
         response = self.client.post(

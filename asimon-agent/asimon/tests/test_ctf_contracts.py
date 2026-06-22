@@ -3,7 +3,9 @@ from __future__ import annotations
 import re
 import unittest
 
-from asimon.ctf import ChallengeBudget, ChallengeSpec, SolvePathScoreInput, score_path, validate_flag
+from asimon.ctf import ChallengeBudget, ChallengeSpec, validate_flag
+from asimon.ctf.models import SolvePathScoreInput
+from asimon.ctf.scoring import score_path
 
 
 class FlagValidatorTests(unittest.TestCase):

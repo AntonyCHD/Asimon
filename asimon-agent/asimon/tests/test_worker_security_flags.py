@@ -22,6 +22,19 @@ class WorkerSecurityFlagTests(unittest.TestCase):
 
         self.assertEqual(offenders, [])
 
+    def test_delivery_configs_avoid_host_network_and_rw_docker_socket(self) -> None:
+        repo_root = Path(__file__).resolve().parents[2]
+        dispatch_yaml = (repo_root / "dispatch.yaml").read_text(encoding="utf-8")
+        dispatch_mock_yaml = (repo_root / "dispatch_mock.yaml").read_text(encoding="utf-8")
+        compose_yaml = (repo_root / "docker-compose.yaml").read_text(encoding="utf-8")
+
+        self.assertNotIn('network_mode: "host"', dispatch_yaml)
+        self.assertNotIn('network_mode: "host"', dispatch_mock_yaml)
+        self.assertIn('network_mode: "bridge"', dispatch_yaml)
+        self.assertIn('network_mode: "bridge"', dispatch_mock_yaml)
+        self.assertIn('/var/run/docker.sock:/var/run/docker.sock:ro', compose_yaml)
+        self.assertNotIn('/var/run/docker.sock:/var/run/docker.sock\n', compose_yaml)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 import logging
+import os
 import threading
 
 from pydantic import TypeAdapter
@@ -33,9 +34,10 @@ class ApiResult:
 
 
 class CairnClient:
-    def __init__(self, base_url: str, timeout: float = 10.0):
+    def __init__(self, base_url: str, timeout: float = 10.0, control_token: str | None = None):
         self._base_url = base_url.rstrip("/")
         self._timeout = timeout
+        self._control_token = control_token if control_token is not None else os.getenv("ASIMON_CONTROL_TOKEN", "")
         self._summary_adapter = TypeAdapter(list[ProjectSummary])
         self._challenge_adapter = TypeAdapter(list[ChallengeRun])
         self._local = threading.local()
@@ -250,6 +252,8 @@ class CairnClient:
         adapter = HTTPAdapter(pool_connections=64, pool_maxsize=64, pool_block=False)
         session.mount("http://", adapter)
         session.mount("https://", adapter)
+        if self._control_token:
+            session.headers.update({"Authorization": f"Bearer {self._control_token}"})
         self._local.session = session
         with self._sessions_lock:
             self._sessions[threading.get_ident()] = session

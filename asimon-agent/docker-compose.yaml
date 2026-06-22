@@ -7,6 +7,8 @@ services:
     container_name: asimon-server
     ports:
       - "8000:8000"
+    environment:
+      ASIMON_CONTROL_TOKEN: ${ASIMON_CONTROL_TOKEN:-}
     volumes:
       - ./datas/asimon/:/root/.local/share/asimon/
     healthcheck:
@@ -14,7 +16,7 @@ services:
         - "CMD"
         - "python"
         - "-c"
-        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/projects', timeout=5)"
+        - "import os, urllib.request; token=os.getenv('ASIMON_CONTROL_TOKEN',''); headers={'Authorization': 'Bearer '+token} if token else {}; urllib.request.urlopen(urllib.request.Request('http://127.0.0.1:8000/projects', headers=headers), timeout=5)"
       interval: 10s
       timeout: 5s
       retries: 12
@@ -24,10 +26,11 @@ services:
   asimon-dispatcher:
     environment:
       ANTHROPIC_AUTH_TOKEN: ${ANTHROPIC_AUTH_TOKEN}
+      ASIMON_CONTROL_TOKEN: ${ASIMON_CONTROL_TOKEN:-}
     image: asimon-app
     container_name: asimon-dispatcher
     volumes:
-      - /var/run/docker.sock:/var/run/docker.sock
+      - /var/run/docker.sock:/var/run/docker.sock:ro
       - ./dispatch.yaml:/asimon/dispatch.yaml
     depends_on:
       asimon-server:

@@ -69,6 +69,8 @@ cd asimon-agent
 
 ```env
 ANTHROPIC_AUTH_TOKEN=填入你的密钥
+# 可选：设置后所有控制面 API 需要 Bearer Token
+ASIMON_CONTROL_TOKEN=填入一段随机长 token
 ```
 
 启动：
@@ -166,6 +168,8 @@ docker_smoke     手动 Docker Compose 配置/构建验证
 
 - 仅在授权靶场、课程环境、X-BOW、本地 Docker 服务中运行。
 - 不对未授权公网目标运行自动化探测。
+- 可通过 `.env` 中的 `ASIMON_CONTROL_TOKEN` 为控制面 API 启用 Bearer Token 认证。
+- worker 容器默认使用 Docker bridge 网络，通过 `host.docker.internal` 访问宿主机授权靶场，不默认使用 host 网络。
 - Claude Code worker 默认不使用 `--dangerously-skip-permissions`。
 - 备用 Codex worker 默认使用 `approval_policy="on-request"` 和 `sandbox_mode="workspace-write"`，不使用危险绕过参数。
 - API key 只放 `.env` 或本机环境变量，不提交仓库。

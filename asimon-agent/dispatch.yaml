@@ -40,7 +40,9 @@ tasks:
 container:
   # Base worker container. The dispatcher execs agent commands inside one container per project.
   image: "ghcr.io/oritera/cairn-worker-container:latest"
-  network_mode: "host"
+  network_mode: "bridge"
+  extra_hosts:
+    host.docker.internal: "host-gateway"
   # "remove" keeps the demo environment clean after a challenge completes.
   # Use "stop" only when you need to inspect a finished worker container manually.
   completed_action: "remove"
