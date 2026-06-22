@@ -6,12 +6,12 @@
 
 | 项 | 内容 |
 | --- | --- |
-| 当前分支 | `milestone/21-ui-polish-and-cleanup` |
+| 当前分支 | `main` |
 | 开源基座 | Cairn |
 | 上游仓库 | <https://github.com/oritera/Cairn.git> |
 | 上游提交 | `4939e8a` |
 | 源码目录 | `asimon-agent/` |
-| 当前阶段 | Claude Code worker、OODA 图谱、题目创建、工具调用审计、flag + writeup 闭环已进入可部署测试阶段 |
+| 当前阶段 | Claude Code worker、OODA 图谱、题目创建、工具调用审计、flag + writeup 闭环已进入课程答辩预览阶段 |
 
 ### 2. 项目定位
 
@@ -23,24 +23,26 @@
 - worker 后端正式采用 Claude Code agent；
 - 默认模型配置面向 DeepSeek Anthropic 兼容接口，可在 WebUI 扩展配置中调整；
 - 任务完成标准从“拿到 flag”升级为“正确 flag + 完整中文 writeup”；
-- WebUI 右侧聚焦 flag、writeup 编辑/下载、与图谱边绑定的工具调用。
+- WebUI 右侧聚焦 flag、writeup 预览/编辑/下载、与图谱边绑定的工具调用；
+- Claude Code worker 默认使用 `--permission-mode auto` 与受限工具列表，不再默认跳过权限检查；
+- 新增 GitLab CI，自动运行单元测试、编译检查和 worker 安全策略回归测试。
 
 ### 3. 架构图
 
 ```text
 ┌──────────────────────────────────────────────────────────────────────┐
 │                              Asimon WebUI                             │
-│ 新建题目 / OODA 图谱 / Flag / Writeup / 工具调用审计 / 中英文切换       │
+│ 新建题目 / OODA 图谱 / Flag / Writeup / 边绑定工具调用 / 中英文切换     │
 └───────────────────────────────┬──────────────────────────────────────┘
                                 │ HTTP API
 ┌───────────────────────────────▼──────────────────────────────────────┐
-│                              Cairn Server                             │
+│                             Asimon Server                             │
 │ Project / Fact / Intent / Hint / ToolCall / FlagResult / Writeup      │
 │ SQLite 持久化；提供项目状态、图谱状态、结果与前端静态资源              │
 └───────────────────────────────┬──────────────────────────────────────┘
                                 │ Dispatcher Protocol
 ┌───────────────────────────────▼──────────────────────────────────────┐
-│                            Cairn Dispatcher                           │
+│                           Asimon Dispatcher                           │
 │ 读取项目图 → 选择 bootstrap/reason/explore → 派发 worker → 写回结果    │
 │ 负责任务超时、暂停恢复、项目完成、项目删除与容器清理                  │
 └──────────────┬───────────────────────────────────────────┬───────────┘
@@ -60,13 +62,13 @@
 ### 4. 快速部署
 
 ```powershell
-cd "C:\Users\31982\Desktop\代码\网络空间安全综合实践※\asimon\asimon-agent"
+cd asimon-agent
 ```
 
 创建 `.env`，不要提交：
 
 ```env
-ANTHROPIC_AUTH_TOKEN=sk-替换为你的Key
+ANTHROPIC_AUTH_TOKEN=填入你的密钥
 ```
 
 启动：
@@ -82,10 +84,9 @@ docker compose ps
 http://localhost:8000
 ```
 
-如 GHCR 拉取失败，先配置 Docker Desktop 代理，或手动拉取：
+应用镜像基于官方 Python 镜像构建，构建阶段会从阿里云 PyPI 镜像安装 `uv`。如 worker 容器的 GHCR 拉取失败，先配置 Docker Desktop 代理，或手动拉取：
 
 ```powershell
-docker pull ghcr.io/astral-sh/uv:python3.13-trixie
 docker pull ghcr.io/oritera/cairn-worker-container:latest
 ```
 
@@ -112,15 +113,15 @@ http://host.docker.internal:32494/
 3. 填写题目标题、目标 URL、允许访问主机、题型。
 4. 展开“扩展配置”可设置提示、目标事实、终点目标、最大轮数、最大工具调用数、最大秒数、Base URL、API key 和模型。
 5. 创建后 dispatcher 自动启动对应 project worker 容器。
-6. 左侧查看 OODA 图谱：边是行动/意图，节点是行动产出的事实。
-7. 右侧查看 flag、writeup 预览/编辑/下载、当前边绑定的 Claude Code 工具调用。
-8. 删除项目会同步删除 `cairn-dispatch-<project_id>` 容器。
+6. 左侧查看 OODA 图谱：边是行动/意图，节点是行动产出的事实；起点和目标保持固定语义颜色，完成后的轮次节点/边按 Rn 区分。
+7. 右侧查看 flag、writeup 预览/编辑/下载、当前边绑定的 Claude Code 工具调用；未选中边时不展示全局工具调用。
+8. 删除项目会同步删除 `asimon-dispatch-<project_id>` 容器；历史版本残留容器需人工确认后清理。
 
 ### 7. 文档入口
 
 | 文档 | 说明 |
 | --- | --- |
-| [docs/00_二次创新方向设计.md](docs/00_二次创新方向设计.md) | 基于 Cairn 的二次创新方向 |
+| [docs/00_二次创新方向设计.md](docs/00_二次创新方向设计.md) | 基于 Cairn 的二次创新设计与落地边界 |
 | [docs/01_设计文档.md](docs/01_设计文档.md) | 需求、架构、OODA、技术选型与安全设计 |
 | [docs/02_用户手册.md](docs/02_用户手册.md) | 部署、配置、WebUI 操作与故障处理 |
 | [docs/03_开发日志.md](docs/03_开发日志.md) | 关键里程碑与技术决策 |
@@ -133,22 +134,39 @@ http://host.docker.internal:32494/
 ### 8. 常用命令
 
 ```powershell
+cd asimon-agent
+
 # 启动/停止
 docker compose up -d --build
 docker compose down
 
 # 日志
-docker compose logs -f cairn-server
-docker compose logs -f cairn-dispatcher
+docker compose logs -f asimon-server
+docker compose logs -f asimon-dispatcher
 
 # 测试
-uv run --project cairn --with pytest python -m pytest cairn/tests/test_static_ui.py
-uv run --project cairn --with pytest python -m pytest cairn/tests
+uv run --project asimon --with pytest python -m pytest asimon/tests/test_static_ui.py
+uv run --project asimon --with pytest python -m pytest asimon/tests
 ```
 
-### 9. 安全边界
+### 9. CI/CD
+
+仓库根目录 `.gitlab-ci.yml` 定义了后续迭代的最小流水线：
+
+```text
+unit_tests       运行 asimon/tests 全量单元测试
+compile_check    编译核心源码和测试，提前发现语法/导入错误
+security_policy  扫描 worker 适配器，禁止危险权限绕过参数回归
+docker_smoke     手动 Docker Compose 配置/构建验证
+```
+
+如果 GitLab 作业提示 blocked/pending 且没有可用 Runner，需要在项目 CI/CD 设置中启用 shared、group 或 project runner。远端 Runner 暂不可用时，可先用 `scripts/verify_ci_local.ps1` 复现 validate 阶段。
+
+### 10. 安全边界
 
 - 仅在授权靶场、课程环境、X-BOW、本地 Docker 服务中运行。
 - 不对未授权公网目标运行自动化探测。
+- Claude Code worker 默认不使用 `--dangerously-skip-permissions`。
+- 备用 Codex worker 默认使用 `approval_policy="on-request"` 和 `sandbox_mode="workspace-write"`，不使用危险绕过参数。
 - API key 只放 `.env` 或本机环境变量，不提交仓库。
 - 开发期间曾在对话中出现过 API key，正式演示和提交前应轮换密钥。

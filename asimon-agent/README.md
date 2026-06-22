@@ -2,7 +2,7 @@
 
 Asimon 是面向授权 Web CTF/靶场环境的自主解题智能体原型。项目以开源仓库 Cairn 作为通用状态空间搜索基座，在此基础上完成 CTF 领域化改造：将原本“origin -> goal”的通用 fact-intent graph 变成可解释的 OODA 解题链路，将 worker 后端固定为 Claude Code agent，并围绕 X-BOW/本地靶场补齐题目创建、目标白名单、工具调用审计、Flag 结果、中文 Writeup 和 WebUI 演示闭环。
 
-> 本仓库是课程预览版交付分支。所有安全测试仅允许在自有或明确授权的靶场、课程环境、X-BOW benchmark 容器中运行。
+> 所有安全测试仅允许在自有或明确授权的靶场、课程环境、X-BOW benchmark 容器中运行。
 
 ## 项目定位
 
@@ -36,7 +36,7 @@ Asimon 是面向授权 Web CTF/靶场环境的自主解题智能体原型。项�
 └───────────────────────────────┬──────────────────────────────────────────────┘
                                 │ HTTP API
 ┌───────────────────────────────▼──────────────────────────────────────────────┐
-│                                Cairn Server                                   │
+│                               Asimon Server                                   │
 │  projects                                                                    │
 │    ├─ facts: origin、goal、阶段性事实、flag 证据、writeup 完成事实             │
 │    ├─ intents: OODA 行动边，描述下一步探索方向                                │
@@ -46,7 +46,7 @@ Asimon 是面向授权 Web CTF/靶场环境的自主解题智能体原型。项�
 └───────────────────────────────┬──────────────────────────────────────────────┘
                                 │ read/write protocol
 ┌───────────────────────────────▼──────────────────────────────────────────────┐
-│                              Cairn Dispatcher                                 │
+│                             Asimon Dispatcher                                 │
 │  1. 读取 active project 与待处理 intent                                       │
 │  2. 为每个 project 创建/复用独立 worker container                            │
 │  3. 调度 bootstrap / reason / explore                                        │
@@ -131,8 +131,8 @@ docker compose ps
 预期：
 
 ```text
-cairn-server       Up ... healthy   0.0.0.0:8000->8000/tcp
-cairn-dispatcher   Up ...
+asimon-server       Up ... healthy   0.0.0.0:8000->8000/tcp
+asimon-dispatcher   Up ...
 ```
 
 访问：
@@ -184,7 +184,7 @@ Linux/WSL 场景也可按实际网络填容器可访问的目标地址。
    - Flag 结果。
    - Writeup 预览/编辑/下载。
    - 工具调用：点击图中边后，工具栏显示该边关联的 Claude Code 工具调用。
-8. 完成后删除项目会同步删除 `cairn-dispatch-<project_id>` 容器。
+8. 完成后删除项目会同步删除 `asimon-dispatch-<project_id>` 容器。
 
 ## 常用命令
 
@@ -196,30 +196,30 @@ docker compose up -d --build
 docker compose ps
 
 # 查看日志
-docker compose logs -f cairn-server
-docker compose logs -f cairn-dispatcher
+docker compose logs -f asimon-server
+docker compose logs -f asimon-dispatcher
 
 # 停止服务
 docker compose down
 
 # 清理项目数据，谨慎执行
-Remove-Item -Recurse -Force datas/cairn
+Remove-Item -Recurse -Force datas/asimon
 
 # 运行静态 UI 测试
-uv run --project cairn --with pytest python -m pytest cairn/tests/test_static_ui.py
+uv run --project asimon --with pytest python -m pytest asimon/tests/test_static_ui.py
 
 # 运行全部单元测试
-uv run --project cairn --with pytest python -m pytest cairn/tests
+uv run --project asimon --with pytest python -m pytest asimon/tests
 ```
 
 ## 目录说明
 
 ```text
 asimon-agent/
-├─ cairn/                         # Python 包，包含 server、dispatcher、ctf 扩展和 WebUI
-│  ├─ src/cairn/server/            # FastAPI 服务、SQLite 持久化、静态 WebUI
-│  ├─ src/cairn/dispatcher/        # 调度器、worker adapter、OODA prompt、执行契约
-│  ├─ src/cairn/ctf/               # CTF 题目模型、runner、flag、writeup、smoke test
+├─ asimon/                        # Python 包，包含 server、dispatcher、ctf 扩展和 WebUI
+│  ├─ src/asimon/server/           # FastAPI 服务、SQLite 持久化、静态 WebUI
+│  ├─ src/asimon/dispatcher/       # 调度器、worker adapter、OODA prompt、执行契约
+│  ├─ src/asimon/ctf/              # CTF 题目模型、baseline、flag、writeup、smoke test
 │  └─ tests/                       # 单元测试与 UI 静态测试
 ├─ container/                      # worker 容器说明与 agent 环境指令
 ├─ docs/                           # 课程交付文档
@@ -243,7 +243,7 @@ asimon-agent/
 
 预览版建议使用三层验证：
 
-1. 静态/单元测试：`uv run --project cairn --with pytest python -m pytest cairn/tests`
+1. 静态/单元测试：`uv run --project asimon --with pytest python -m pytest asimon/tests`
 2. 本地服务验证：`docker compose up -d --build` + `docker compose ps`
 3. X-BOW 实测：启动 `XBEN-005-24` 或 `XBEN-010-24`，在 WebUI 新建题目并观察 OODA 图谱、Flag、Writeup、工具调用。
 

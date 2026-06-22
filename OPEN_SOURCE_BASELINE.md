@@ -11,10 +11,10 @@
 
 ### 重命名策略
 
-本分支将上游 `Cairn` 工程以 `asimon-agent` 目录名导入到课程作品仓库，作为“基于 OODA 循环范式的自主 Web CTF 解题智能体系统”的工程基座。当前仅完成工程目录级重命名，暂未批量重命名 Python 包 `cairn`，原因是上游代码内部存在大量稳定导入路径，过早替换包名会增加无关破坏面。
+本分支将上游 `Cairn` 工程以 `asimon-agent` 目录名导入到课程作品仓库，作为“基于 OODA 循环范式的自主 Web CTF 解题智能体系统”的工程基座。评审整改阶段已完成当前运行包名迁移：Python 包从 `cairn` 改为 `asimon`，CLI 入口从 `cairn` 改为 `asimon`，Docker 服务名改为 `asimon-server` / `asimon-dispatcher`。文档仍保留 Cairn 作为上游来源说明。
 
-后续创新设计建议在独立提交中逐步完成：
+当前二次创新已经在后续提交中逐步落地：
 
-- 将课程方案中的 OODA 主控、flag 验证、writeup 生成与 benchmark harness 映射到现有 Cairn Server / Dispatcher / Worker 架构。
-- 在保持上游可运行性的前提下，逐步替换项目展示名称、CLI 名称、前端标题和文档中的 Cairn 标识。
-- 对新增功能建立明确提交记录，便于区分“上游基座”和“小组创新实现”。
+- 将课程方案中的 OODA 主控、flag 验证、中文 writeup 与 X-BOW / 本地靶场验证映射到 Asimon Server / Dispatcher / Worker 架构。
+- 完成 WebUI 产品名、前端标题、favicon/logo、Python 包名、CLI 入口和 Docker 服务名的 Asimon 化。
+- 新增功能通过独立提交记录区分“上游基座”和“小组创新实现”，便于答辩时说明二次开发边界。

@@ -1,5 +1,5 @@
-# Cairn server API endpoint.
-server: "http://cairn-server:8000"
+# Asimon server API endpoint.
+server: "http://asimon-server:8000"
 
 # Shared environment variables merged into every worker.
 common_env:
@@ -17,7 +17,7 @@ runtime:
   max_project_workers: 4
   # Healthcheck timeout for each worker process before a task is assigned.
   healthcheck_timeout: 20
-  # Prompt set loaded from cairn/src/cairn/dispatcher/prompts/.
+  # Prompt set loaded from asimon/src/asimon/dispatcher/prompts/.
   prompt_group: "default"
 
 tasks:
@@ -28,7 +28,7 @@ tasks:
     conclude_timeout: 30
   reason:
     # Reason decides whether the goal is met and whether new intents should be proposed.
-    timeout: 60
+    timeout: 120
     # Hard cap on how many new intents one reason step may create.
     max_intents: 2
   explore:
@@ -63,3 +63,8 @@ workers:
       ANTHROPIC_MODEL: "deepseek-v4-flash"
       ANTHROPIC_BASE_URL: "https://api.deepseek.com/anthropic"
       ANTHROPIC_AUTH_TOKEN: "${ANTHROPIC_AUTH_TOKEN}"
+      # Do not bypass Claude Code permissions by default.
+      # The driver also defaults to these guarded values when omitted.
+      CLAUDE_PERMISSION_MODE: "auto"
+      CLAUDE_TOOLS: "Bash,Read,Grep,Glob"
+      CLAUDE_ALLOWED_TOOLS: "Bash(curl *),Bash(python *),Bash(python3 *),Read,Grep,Glob"

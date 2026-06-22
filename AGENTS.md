@@ -21,7 +21,7 @@ asimon/
 ├── 调研报告.md               # 小组调研报告
 ├── docs/                     # 课程交付文档，必须保持最新
 ├── scripts/                  # 验证脚本
-└── asimon-agent/             # Cairn 二次开发源码
+└── asimon-agent/             # Asimon 源码，基于 Cairn 二次开发
 ```
 
 ### 4. 开发原则
@@ -31,14 +31,17 @@ asimon/
 - 默认只测试本地、课程靶场、X-BOW 或明确授权目标。
 - 优先维护 OODA 语义、项目容器隔离、工具调用审计、中文 writeup 完整性。
 - 修改用户可见行为时，同步更新 `README.md` 和 `docs/`。
+- 不得恢复 `--dangerously-skip-permissions` 或 `--dangerously-bypass-approvals-and-sandbox` 作为默认 worker 参数。
+- 涉及评分项、演示流程或安全边界变化时，同步更新对应正式交付文档。
 
 ### 5. 推荐验证
 
 ```powershell
-cd "C:\Users\31982\Desktop\代码\网络空间安全综合实践※\asimon\asimon-agent"
-uv run --project cairn --with pytest python -m pytest cairn/tests/test_static_ui.py
-uv run --project cairn --with pytest python -m pytest cairn/tests
+cd asimon
+uv run --project asimon-agent/asimon --with pytest python -m pytest asimon-agent/asimon/tests
+uv run --project asimon-agent/asimon python -m compileall -q asimon-agent/asimon/src/asimon/ctf asimon-agent/asimon/src/asimon/dispatcher asimon-agent/asimon/src/asimon/server asimon-agent/asimon/tests
 
+cd .\asimon-agent
 docker compose up -d --build
 docker compose ps
 ```

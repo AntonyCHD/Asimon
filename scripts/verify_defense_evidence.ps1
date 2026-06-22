@@ -58,7 +58,7 @@ function Invoke-CapturedPython {
 
 $RepoRoot = Resolve-Path (Join-Path $PSScriptRoot "..")
 $AgentRoot = Join-Path $RepoRoot "asimon-agent"
-$CairnSrc = Join-Path $AgentRoot "cairn/src"
+$CairnSrc = Join-Path $AgentRoot "asimon/src"
 $ResolvedEvidenceDir = if ([System.IO.Path]::IsPathRooted($EvidenceDir)) {
     $EvidenceDir
 } else {
@@ -92,7 +92,7 @@ try {
 
     if (-not $SkipTests) {
         Write-Host "[1/8] Running unit tests..."
-        $testResult = Invoke-CapturedPython -m unittest discover -s cairn/tests -v
+        $testResult = Invoke-CapturedPython -m unittest discover -s asimon/tests -v
         $testResult.Output | Set-Content -Path $UnitTestLogPath -Encoding UTF8
         if ($testResult.ExitCode -ne 0) {
             $testResult.Output | Write-Host
@@ -100,7 +100,7 @@ try {
         }
 
         Write-Host "[2/8] Running compile check..."
-        $compileResult = Invoke-CapturedPython -m compileall -q cairn/src/cairn/ctf cairn/src/cairn/server cairn/tests
+        $compileResult = Invoke-CapturedPython -m compileall -q asimon/src/asimon/ctf asimon/src/asimon/server asimon/tests
         $compileResult.Output | Set-Content -Path $CompileLogPath -Encoding UTF8
         if ($compileResult.ExitCode -ne 0) {
             $compileResult.Output | Write-Host
@@ -114,14 +114,14 @@ try {
     }
 
     Write-Host "[3/8] Running local smoke and exporting writeup..."
-    Invoke-CheckedPython -m cairn.cli ctf-smoke --writeup-path $SmokeWriteupPath
+    Invoke-CheckedPython -m asimon.cli ctf-smoke --writeup-path $SmokeWriteupPath
     $writeup = Get-Content -Path $SmokeWriteupPath -Raw
     if ($writeup -notmatch "flag\{local_smoke_ok\}") {
         throw "Smoke writeup does not contain expected flag."
     }
 
     Write-Host "[4/8] Running built-in scenario summary..."
-    $scenarioResult = Invoke-CapturedPython -m cairn.cli ctf-scenarios --summary
+    $scenarioResult = Invoke-CapturedPython -m asimon.cli ctf-scenarios --summary
     $scenarioResult.Output | Set-Content -Path $ScenarioLogPath -Encoding UTF8
     if ($scenarioResult.ExitCode -ne 0) {
         $scenarioResult.Output | Write-Host
@@ -138,7 +138,7 @@ try {
         Remove-Item -LiteralPath $ServerDbPath -Force
     }
     $serverArgs = @(
-        "-m", "cairn.cli", "serve",
+        "-m", "asimon.cli", "serve",
         "--host", "127.0.0.1",
         "--port", "$ServerPort",
         "--db-path", $ServerDbPath,
@@ -203,7 +203,7 @@ try {
         "",
         "| Artifact | Purpose |",
         "| --- | --- |",
-        "| ``unit-tests.txt`` | 单元测试输出，证明核心 CTF contract/API/runner/writeup 测试通过 |",
+        "| ``unit-tests.txt`` | 单元测试输出，证明核心 CTF contract/API/baseline/writeup 测试通过 |",
         "| ``compile-check.txt`` | Python 编译检查输出 |",
         "| ``local-smoke-writeup.md`` | 本地 smoke 自动导出的 Markdown writeup，包含 ``flag{local_smoke_ok}`` |",
         "| ``ctf-scenarios-summary.txt`` | direct / robots / source_hint 三场景运行摘要与 flag |",
@@ -218,7 +218,7 @@ try {
         "| 答辩要求 | 可展示证据 |",
         "| --- | --- |",
         "| 问题定义 | ``docs/01_设计文档.md`` 与 README 项目目标 |",
-        "| 解决方案 | CTF Challenge、OODA Runner、Solve Graph、writeup 闭环 |",
+        "| 解决方案 | CTF Challenge、OODA baseline validator、Solve Graph、writeup 闭环 |",
         "| 技术实现 | ``challenge-detail.json``、``blocked-tool-call.json``、Web UI CTF 面板 |",
         "| 效果验证 | ``unit-tests.txt``、``ctf-scenarios-summary.txt``、``local-smoke-writeup.md`` |",
         "| AI 工具应用 | ``docs/04_AI工具使用报告.md`` |",
