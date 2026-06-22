@@ -156,6 +156,7 @@ class ContainerConfig(BaseModel):
     network_mode: str
     completed_action: CompletedAction
     cap_add: list[str] = Field(default_factory=list)
+    extra_hosts: dict[str, str] = Field(default_factory=dict)
 
 
 class RuntimeConfig(BaseModel):

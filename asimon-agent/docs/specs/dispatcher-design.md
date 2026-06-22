@@ -897,6 +897,7 @@ codex exec resume "{session}" \
 | --- | --- | --- |
 | `container.image` | 是 | 项目容器镜像 |
 | `container.network_mode` | 是 | 项目容器网络模式 |
+| `container.extra_hosts` | 否 | 传给 Docker 的额外主机映射，如 `host.docker.internal: host-gateway` |
 | `container.completed_action` | 是 | 项目 completed 后对容器的处理方式 |
 
 `container.completed_action` 可选值：
@@ -965,7 +966,9 @@ tasks:
 
 container:
   image: "tmp:latest"
-  network_mode: "host"
+  network_mode: "bridge"
+  extra_hosts:
+    host.docker.internal: "host-gateway"
   completed_action: "stop"  # options: "remove" | "stop"
 
 common_env:

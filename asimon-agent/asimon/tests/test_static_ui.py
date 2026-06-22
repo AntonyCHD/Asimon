@@ -26,6 +26,9 @@ class StaticUiTests(unittest.TestCase):
         self.assertIn('showNewProjectAdvanced', html)
         self.assertIn('allowed_hosts: [{ value:', html)
         self.assertIn('addAllowedHost()', html)
+        self.assertIn('control_token', html)
+        self.assertIn('ASIMON_CONTROL_TOKEN', html)
+        self.assertIn('opts.headers.Authorization', html)
         self.assertIn('fetchModelList()', html)
         self.assertIn('selectedIntentToolCalls()', html)
         self.assertIn('selectedToolCall', html)
@@ -35,6 +38,8 @@ class StaticUiTests(unittest.TestCase):
         self.assertNotIn('Demo Seed', html)
         self.assertNotIn('Create Demo Workspace', html)
         self.assertNotIn('seedDemoWorkspace', html)
+        self.assertNotIn('XBEN-005-24 Simple IDOR POST', html)
+        self.assertNotIn("target_url: 'http://host.docker.internal:32494/'", html)
         self.assertNotIn('flagPatternPlaceholder', html)
         self.assertNotIn('flag_pattern: this.ctfForm.flag_pattern', html)
 
