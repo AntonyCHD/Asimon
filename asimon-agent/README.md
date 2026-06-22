@@ -2,7 +2,7 @@
 
 Asimon 是面向授权 Web CTF/靶场环境的自主解题智能体原型。项目以开源仓库 Cairn 作为通用状态空间搜索基座，在此基础上完成 CTF 领域化改造：将原本“origin -> goal”的通用 fact-intent graph 变成可解释的 OODA 解题链路，将 worker 后端固定为 Claude Code agent，并围绕 X-BOW/本地靶场补齐题目创建、目标白名单、工具调用审计、Flag 结果、中文 Writeup 和 WebUI 演示闭环。
 
-> 本仓库是课程预览版交付分支。所有安全测试仅允许在自有或明确授权的靶场、课程环境、X-BOW benchmark 容器中运行。
+> 所有安全测试仅允许在自有或明确授权的靶场、课程环境、X-BOW benchmark 容器中运行。
 
 ## 项目定位
 

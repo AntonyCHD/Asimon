@@ -32,7 +32,7 @@ asimon/
 - 优先维护 OODA 语义、项目容器隔离、工具调用审计、中文 writeup 完整性。
 - 修改用户可见行为时，同步更新 `README.md` 和 `docs/`。
 - 不得恢复 `--dangerously-skip-permissions` 或 `--dangerously-bypass-approvals-and-sandbox` 作为默认 worker 参数。
-- 涉及评审问题整改时，同步更新 `docs/08_评审整改计划与落实跟踪.md`。
+- 涉及评分项、演示流程或安全边界变化时，同步更新对应正式交付文档。
 
 ### 5. 推荐验证
 

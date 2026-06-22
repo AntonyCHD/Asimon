@@ -4,13 +4,13 @@
 
 ## 本质
 
-Dispatcher 是 Cairn 的客户端执行器。它负责：
+Dispatcher 是 Asimon Server 的客户端执行器。它负责：
 
 1. 协调项目容器生命周期
 2. 给 Agent 下发明确任务
-3. 代 Agent 调用 Cairn API 写回图
+3. 代 Agent 调用 Asimon API 写回图
 
-Agent 不直接认领 Intent，不直接 heartbeat，不直接调用 Cairn API。Agent 只接收 Dispatcher 下发的任务，返回结构化结果；Dispatcher 再决定如何请求 Server。
+Agent 不直接认领 Intent，不直接 heartbeat，不直接调用 Asimon API。Agent 只接收 Dispatcher 下发的任务，返回结构化结果；Dispatcher 再决定如何请求 Server。
 
 ---
 
@@ -39,12 +39,12 @@ Agent 不直接认领 Intent，不直接 heartbeat，不直接调用 Cairn API�
 
 这个项目在架构上可以分成 4 个部分：
 
-1. Cairn Server
+1. Asimon Server
 2. Dispatcher
 3. 项目容器
 4. Worker / Agent CLI
 
-### 1. Cairn Server
+### 1. Asimon Server
 
 Server 是协议真相源。
 
@@ -66,7 +66,7 @@ Dispatcher 是这个工程要实现的核心。
 - 选择哪个 Worker 来执行
 - 管理项目容器和 Worker 进程
 - 维护 session、超时、健康检查、收尾
-- 把结果写回 Cairn Server
+- 把结果写回 Asimon Server
 
 ### 3. 项目容器
 
@@ -97,7 +97,7 @@ Worker 不是协议参与者本身，而是 Dispatcher 管理下的执行单元�
 
 ```text
                          +----------------------+
-                         |     Cairn Server     |
+                         |     Asimon Server    |
                          |----------------------|
                          | Projects / Facts     |
                          | Intents / Hints      |
@@ -755,12 +755,12 @@ codex exec \
   -c 'approval_policy="on-request"' \
   -c 'sandbox_mode="workspace-write"' \
   --model "{env.CODEX_MODEL}" \
-  -c 'model_provider="cairn"' \
-  -c 'model_providers.cairn.name="cairn"' \
-  -c 'model_providers.cairn.wire_api="responses"' \
+  -c 'model_provider="asimon"' \
+  -c 'model_providers.asimon.name="asimon"' \
+  -c 'model_providers.asimon.wire_api="responses"' \
   -c 'model_reasoning_effort="high"' \
-  -c 'model_providers.cairn.base_url="{env.CODEX_BASE_URL}"' \
-  -c 'model_providers.cairn.env_key="OPENAI_API_KEY"' \
+  -c 'model_providers.asimon.base_url="{env.CODEX_BASE_URL}"' \
+  -c 'model_providers.asimon.env_key="OPENAI_API_KEY"' \
   -- "{prompt}"
 ```
 
@@ -771,12 +771,12 @@ codex exec resume "{session}" \
   -c 'approval_policy="on-request"' \
   -c 'sandbox_mode="workspace-write"' \
   --model "{env.CODEX_MODEL}" \
-  -c 'model_provider="cairn"' \
-  -c 'model_providers.cairn.name="cairn"' \
-  -c 'model_providers.cairn.wire_api="responses"' \
+  -c 'model_provider="asimon"' \
+  -c 'model_providers.asimon.name="asimon"' \
+  -c 'model_providers.asimon.wire_api="responses"' \
   -c 'model_reasoning_effort="high"' \
-  -c 'model_providers.cairn.base_url="{env.CODEX_BASE_URL}"' \
-  -c 'model_providers.cairn.env_key="OPENAI_API_KEY"' \
+  -c 'model_providers.asimon.base_url="{env.CODEX_BASE_URL}"' \
+  -c 'model_providers.asimon.env_key="OPENAI_API_KEY"' \
   -- "{prompt}"
 ```
 
@@ -878,7 +878,7 @@ codex exec resume "{session}" \
 
 | 字段 | 必填 | 含义 |
 | --- | --- | --- |
-| `server` | 是 | Cairn Server 的 base URL |
+| `server` | 是 | Asimon Server 的 base URL |
 
 ### `runtime.*`
 
@@ -907,7 +907,7 @@ codex exec resume "{session}" \
 实现约定：
 
 - completed project 的容器 cleanup 可以异步并行进行，不要求阻塞主调度循环
-- 如果项目已从 Server 删除，Dispatcher 会把找不到对应项目的 `cairn-dispatch-*` 容器视为 orphan，并执行 stop 清理
+- 如果项目已从 Server 删除，Dispatcher 会把找不到对应项目的 `asimon-dispatch-*` 容器视为 orphan，并执行 stop 清理
 
 ### `tasks.*`
 
