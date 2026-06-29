@@ -1,4 +1,5 @@
-import subprocess
+import docker
+from docker.errors import DockerException, NotFound
 
 from fastapi import APIRouter, HTTPException
 
@@ -44,18 +45,20 @@ router = APIRouter(tags=["projects"])
 
 
 def cleanup_project_worker_container(project_id: str) -> bool:
+    """Remove the Docker worker container for *project_id* (if it exists).
+
+    Uses the Docker Python SDK (not the CLI) so only the socket is needed.
+    """
     name = f"asimon-dispatch-{project_id}"
     try:
-        result = subprocess.run(
-            ["docker", "rm", "-f", name],
-            capture_output=True,
-            text=True,
-            timeout=10,
-            check=False,
-        )
-    except (OSError, subprocess.SubprocessError):
+        client = docker.from_env()
+        container = client.containers.get(name)
+        container.remove(force=True)
+        return True
+    except NotFound:
+        return False  # container didn't exist — nothing to do
+    except DockerException:
         return False
-    return result.returncode == 0
 
 
 @router.get("/projects", response_model=list[ProjectSummary])
@@ -156,7 +159,9 @@ def get_project(project_id: str):
 @router.delete("/projects/{project_id}", status_code=204)
 def delete_project(project_id: str):
     with get_conn() as conn:
-        get_project_or_404(conn, project_id)
+        row = get_project_or_404(conn, project_id)
+        if row["status"] == "active":
+            raise HTTPException(409, "Project is still active — stop it first before deleting")
         conn.execute("DELETE FROM projects WHERE id = ?", (project_id,))
     cleanup_project_worker_container(project_id)
 

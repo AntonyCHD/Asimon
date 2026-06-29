@@ -131,7 +131,10 @@ def _is_control_plane_target(
             return True
 
         # ---- port check ----
-        port = parsed.port
+        try:
+            port = parsed.port
+        except ValueError:
+            port = None  # non-integer port (e.g. "abc") — ignore
         if port is not None and port == control_port:
             return True
 

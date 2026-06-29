@@ -11,6 +11,7 @@ services:
       ASIMON_CONTROL_TOKEN: ${ASIMON_CONTROL_TOKEN:-}
     volumes:
       - ./datas/asimon/:/root/.local/share/asimon/
+      - /var/run/docker.sock:/var/run/docker.sock:ro
     healthcheck:
       test:
         - "CMD"

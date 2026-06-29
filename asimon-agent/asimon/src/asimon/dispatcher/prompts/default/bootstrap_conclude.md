@@ -24,6 +24,7 @@ Normal return example:
 - This JSON summary is your final output for this phase. After outputting it, stop.
 - Do not output `complete` in this phase. Even if Goal is not achieved or you want to explain status, put that information into `fact.description` only.
 - `fact.description` must be an already confirmed objective factual conclusion. Do not output plans, guesses, or explanatory filler.
+- Flag status assessments are allowed. **Do NOT** write a full writeup (题目信息/漏洞成因/复现步骤/修复建议 sections) in this phase — writeups belong in the completion phase only.
 - Do not put long data blobs in `fact.description`. Long data should be placed in a file and referenced from `description` instead.
 
 # Context

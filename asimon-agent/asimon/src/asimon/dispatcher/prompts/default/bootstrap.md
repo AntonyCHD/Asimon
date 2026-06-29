@@ -30,6 +30,7 @@ Return the following only after you have confirmed a valid flag and have written
 - Output `complete` only if a valid flag has already been definitively confirmed and you have written a complete Chinese Markdown writeup in `complete.description`. Finding a flag alone is not enough to complete the project.
 - When writing the final writeup, do not run additional tools only for formatting or prose. Use already confirmed evidence and produce the writeup directly.
 - `fact.description` must clearly state confirmed objective results or confirmed constraints discovered during this first exploration step. For example, in a CTF scenario, it may include reachable endpoints, authentication behavior, form structure, privilege proofs, candidate vulnerability evidence, flags, shells, or similar evidence.
+- Flag status assessments (e.g. "未找到 flag", "flag 尚未发现") are allowed in `fact.description` — they are objective observations about current state. However, **do NOT** write a full writeup (题目信息/漏洞成因/复现步骤/修复建议 sections) in this phase. Writeups must only appear in `complete.description` after a valid flag has been confirmed.
 - `fact.ooda` records this first OODA cycle. Use `phase: "reflect"` because the fact is the reflection after Observe / Orient / Decide / Act. Fill any applicable `observe`, `orient`, `decide`, `act`, and `reflect` fields compactly.
 - `complete.description` must be a complete Chinese Markdown writeup. It should include at least: 题目信息、目标与范围、漏洞成因、关键利用步骤、Flag、复现步骤、修复建议. Start it with `## Writeup`.
 - `complete.ooda.phase` must be `reflect`.

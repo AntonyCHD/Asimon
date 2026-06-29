@@ -35,7 +35,11 @@ class ChallengeSpec:
     target_url: str
     goal: str
     challenge_type: str = "Web CTF"
-    flag_pattern: str = r"FLAG\{[^}\s]{1,256}\}|flag\{[^}\s]{1,256}\}"
+    flag_pattern: str = (
+        r"FLAG\{[^}\s]*[a-zA-Z0-9][^}\s]*\}"
+        r"|"
+        r"flag\{[^}\s]*[a-zA-Z0-9][^}\s]*\}"
+    )
     allowed_hosts: tuple[str, ...] = field(default_factory=tuple)
     budget: ChallengeBudget = field(default_factory=ChallengeBudget)
 
@@ -51,13 +55,26 @@ class ChallengeSpec:
         if not challenge_type:
             raise ValueError("challenge_type must not be empty")
 
+        # Allow bare host:port (e.g. "127.0.0.1:22235") and auto-prepend http://.
         parsed = urlparse(target)
+        if not parsed.scheme:
+            target = f"http://{target}"
+            parsed = urlparse(target)
+
         if parsed.scheme not in {"http", "https"} or not parsed.netloc:
             raise ValueError("target_url must be an absolute http(s) URL")
+
+        # Auto-translate loopback / localhost to host.docker.internal so the
+        # worker container can reach the Docker host where CTF targets reside.
+        target = _translate_loopback_to_docker_host(target)
 
         normalized_hosts = tuple(dict.fromkeys(_normalize_host(host) for host in self.allowed_hosts))
         if not normalized_hosts:
             normalized_hosts = (_normalize_host(parsed.netloc),)
+
+        normalized_hosts = tuple(
+            _translate_docker_hostname(host) for host in normalized_hosts
+        )
 
         object.__setattr__(self, "title", title)
         object.__setattr__(self, "goal", goal)
@@ -117,6 +134,19 @@ _DOCKER_HOST_TRANSLATION: dict[str, str] = {
     "localhost": "host.docker.internal",
     "0.0.0.0": "host.docker.internal",
 }
+
+
+def _translate_docker_hostname(host_or_hostport: str) -> str:
+    """Replace loopback in a bare host or host:port string with Docker host."""
+    normalized = host_or_hostport.strip().lower()
+    parts = normalized.rsplit(":", 1)
+    host = parts[0]
+    if host not in _DOCKER_HOST_TRANSLATION:
+        return host_or_hostport  # preserve original casing / whitespace contract
+    new_host = _DOCKER_HOST_TRANSLATION[host]
+    if len(parts) == 2:
+        return f"{new_host}:{parts[1]}"
+    return new_host
 
 
 def _translate_loopback_to_docker_host(raw_url: str) -> str:

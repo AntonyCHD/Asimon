@@ -52,8 +52,8 @@ class ChallengeSpecTests(unittest.TestCase):
         )
 
         self.assertTrue(spec.is_url_allowed("/admin"))
-        self.assertTrue(spec.is_url_allowed("http://127.0.0.1:8080/flag"))
-        self.assertFalse(spec.is_url_allowed("http://127.0.0.1:9090/flag"))
+        self.assertTrue(spec.is_url_allowed("http://host.docker.internal:8080/flag"))
+        self.assertFalse(spec.is_url_allowed("http://host.docker.internal:9090/flag"))
         self.assertFalse(spec.is_url_allowed("http://example.com/flag"))
 
     def test_explicit_allowlist_accepts_multiple_hosts_case_insensitively(self) -> None:

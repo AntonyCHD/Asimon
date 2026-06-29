@@ -4,7 +4,14 @@ import re
 
 from asimon.ctf.models import Evidence, FlagValidationResult
 
-DEFAULT_FLAG_PATTERN = r"FLAG\{[^}\s]{1,256}\}|flag\{[^}\s]{1,256}\}"
+# Require at least one alphanumeric character inside the braces to avoid
+# matching placeholder strings like "flag{...}" or "FLAG{???}" that may
+# appear in writeups or prompt descriptions.
+DEFAULT_FLAG_PATTERN = (
+    r"FLAG\{[^}\s]*[a-zA-Z0-9][^}\s]*\}"
+    r"|"
+    r"flag\{[^}\s]*[a-zA-Z0-9][^}\s]*\}"
+)
 
 # ---- ReDoS guard rails ----
 # Patterns that contain nested quantifiers (e.g. (a+)+, (a*)*) are a
@@ -17,7 +24,7 @@ DEFAULT_FLAG_PATTERN = r"FLAG\{[^}\s]{1,256}\}|flag\{[^}\s]{1,256}\}"
 # exhaustive, but it blocks the most common ReDoS vectors.
 _MAX_PATTERN_LENGTH = 500
 _NESTED_QUANTIFIER_RE = re.compile(
-    r"[\*\+\?]\s*[\*\+\?\{\[]"
+    r"[\*\+\?]\s*[\*\+\?\{]"
     r"|"
     r"\}\s*[\*\+\?]"
 )

@@ -421,7 +421,7 @@
                   <span x-text="t('reopen')"></span>
                 </button>
               </template>
-              <button type="button" @click.stop="deleteProjectById(p.id, p.title)"
+              <button type="button" @click.stop="deleteProjectById(p.id, p.title, p.status)"
                 class="px-2 py-1 rounded-lg border border-rose-200 text-[11px] text-rose-500 hover:bg-rose-50 hover:text-rose-600 transition flex items-center gap-1">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M8 6V4.75A1.75 1.75 0 0 1 9.75 3h4.5A1.75 1.75 0 0 1 16 4.75V6"/><path d="M19 6l-.63 11.338A2 2 0 0 1 16.37 19.5H7.63a2 2 0 0 1-1.997-2.162L5 6"/><path d="M10 10.5v5"/><path d="M14 10.5v5"/></svg>
                 <span x-text="t('delete')"></span>
@@ -1277,6 +1277,7 @@
           <span class="font-medium text-slate-700 break-all" x-text="deleteConfirmLabel()"></span>.
         </p>
         <p class="text-xs text-slate-400 mt-3" x-text="t('deleteProjectUndone')"></p>
+        <p x-show="deleteConfirm.status === 'active'" class="mt-2 text-xs font-medium text-amber-600 bg-amber-50 rounded-lg px-3 py-2" x-text="t('deleteActiveHint')"></p>
       </div>
     </div>
     <div class="flex justify-end gap-2 mt-6">
@@ -1548,6 +1549,7 @@ function asimonApp() {
         deleteProjectTitle: '删除项目',
         deleteProjectWarning: '这将永久删除',
         deleteProjectUndone: '此操作无法撤销。',
+        deleteActiveHint: '题目仍在运行中，请先暂停后再删除。',
         deleting: '删除中...',
       },
       en: {
@@ -1700,6 +1702,7 @@ function asimonApp() {
         deleteProjectTitle: 'Delete Project',
         deleteProjectWarning: 'This will permanently remove',
         deleteProjectUndone: 'This action cannot be undone.',
+        deleteActiveHint: 'Project is still running. Stop it first before deleting.',
         deleting: 'Deleting...',
       },
     },
@@ -2164,16 +2167,16 @@ function asimonApp() {
       return this.projectLabel(this.deleteConfirm.id, this.deleteConfirm.title);
     },
 
-    requestDeleteProject(projectId, projectTitle = '') {
+    requestDeleteProject(projectId, projectTitle = '', projectStatus = '') {
       if (!projectId) return;
-      this.deleteConfirm = { id: projectId, title: projectTitle };
+      this.deleteConfirm = { id: projectId, title: projectTitle, status: projectStatus };
       this.showDeleteModal = true;
     },
 
     closeDeleteModal(force = false) {
       if (this.isDeletingProject && !force) return;
       this.showDeleteModal = false;
-      this.deleteConfirm = { id: '', title: '' };
+      this.deleteConfirm = { id: '', title: '', status: '' };
     },
 
     async viewProjectYaml(projectId, projectTitle = '') {
@@ -2204,11 +2207,11 @@ function asimonApp() {
 
     deleteProject() {
       if (!this.selectedProjectId) return;
-      this.requestDeleteProject(this.selectedProjectId, this.project?.project?.title || '');
+      this.requestDeleteProject(this.selectedProjectId, this.project?.project?.title || '', this.project?.project?.status || '');
     },
 
-    deleteProjectById(projectId, projectTitle = '') {
-      this.requestDeleteProject(projectId, projectTitle);
+    deleteProjectById(projectId, projectTitle = '', projectStatus = '') {
+      this.requestDeleteProject(projectId, projectTitle, projectStatus);
     },
 
     async confirmDeleteProject() {
@@ -2228,7 +2231,7 @@ function asimonApp() {
         this.showToast(e.message, 'error');
       } finally {
         this.isDeletingProject = false;
-        if (!this.showDeleteModal) this.deleteConfirm = { id: '', title: '' };
+        if (!this.showDeleteModal) this.deleteConfirm = { id: '', title: '', status: '' };
       }
     },
 
@@ -4200,6 +4203,7 @@ function asimonApp() {
     },
 
     async createProject() {
+      let projectId = null;
       try {
         const actor = this.actorName();
         const hintContents = this.newProject.hints.filter(h => h.content?.trim());
@@ -4212,7 +4216,8 @@ function asimonApp() {
         const hints = hintContents.map(h => ({ content: h.content.trim(), creator: actor }));
         if (hints.length > 0) body.hints = hints;
         const data = await this.api('POST', '/projects', body);
-        const challenge = await this.api('POST', `/projects/${data.project.id}/challenges`, {
+        projectId = data.project.id;
+        const challenge = await this.api('POST', `/projects/${projectId}/challenges`, {
           target_url: this.newProject.target_url,
           challenge_type: (this.newProject.challenge_type || 'Web CTF').trim(),
           goal: profile.challengeGoal,
@@ -4230,7 +4235,12 @@ function asimonApp() {
         await this.selectChallenge(challenge.id);
         await this.loadChallengeWriteup(challenge.id);
         this.showToast('Project created');
-      } catch(e) { this.showToast(e.message, 'error'); }
+      } catch(e) {
+        if (projectId) {
+          try { await this.api('DELETE', `/projects/${projectId}`); } catch (_) {}
+        }
+        this.showToast(e.message, 'error');
+      }
     },
 
     buildCtfProjectProfile() {
