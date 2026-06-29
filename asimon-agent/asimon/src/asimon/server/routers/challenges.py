@@ -1,7 +1,10 @@
 from __future__ import annotations
 
+import ipaddress
 import json
+import re
 from sqlite3 import Row
+from urllib.parse import urlparse
 
 from fastapi import APIRouter
 from fastapi.responses import PlainTextResponse
@@ -46,14 +49,97 @@ CLAUDE_CODE_TOOL_NAMES = {
     "WebSearch",
     "Write",
 }
-CONTROL_PLANE_MARKERS = (
-    "127.0.0.1:8000",
-    "localhost:8000",
-    "asimon-server:8000",
+
+# ------- control plane target detection -------
+# Replaces the old substring-based blacklist (CONTROL_PLANE_MARKERS) with
+# host / port / path checks that are harder to bypass via variant encoding.
+
+_CONTROL_PLANE_HOSTS: frozenset[str] = frozenset({
+    "localhost",
+    "asimon-server",
+    "asimon-dispatcher",
+    "127.0.0.1",
+    "::1",
+    "0.0.0.0",
+})
+
+_CONTROL_PLANE_PATH_PREFIXES: tuple[str, ...] = (
     "/openapi.json",
     "/docs",
+    "/redoc",
     "/projects/",
+    "/projects",
 )
+
+_DEFAULT_CONTROL_PORT = 8000
+
+# Matches http(s) URLs inside compound strings (bash commands, logs, etc.)
+_URL_EXTRACTOR = re.compile(r'https?://[^\s<>"\')\]]+')
+
+
+def _is_loopback_or_link_local(host: str) -> bool:
+    """True when *host* is an IPv4/IPv6 loopback or link-local address.
+
+    Private-use addresses (RFC 1918 / RFC 4193) are intentionally excluded so
+    that Docker bridge / host.docker.internal targets remain reachable.
+    """
+    try:
+        addr = ipaddress.ip_address(host)
+    except ValueError:
+        return False
+    return addr.is_loopback or addr.is_link_local
+
+
+def _is_control_plane_target(
+    target: str, *, control_port: int = _DEFAULT_CONTROL_PORT
+) -> bool:
+    """Check whether *target* points to the Asimon control plane.
+
+    Extracts http(s) URLs from the target (handling both clean URLs and
+    compound strings like bash commands), then checks each URL's host, port
+    and path against known control-plane identifiers.
+
+    Loopback and link-local IP addresses are treated as control-plane
+    because the worker container should never contact those addresses during
+    a CTF challenge.
+
+    Returns ``True`` when the target is suspicious and should be blocked.
+    """
+    if not target:
+        return False
+
+    urls = _URL_EXTRACTOR.findall(target)
+    if not urls:
+        # No URL found - not a control plane request (e.g. file path,
+        # pure bash builtin, etc.)
+        return False
+
+    for url in urls:
+        try:
+            parsed = urlparse(url)
+        except Exception:
+            continue
+        host = (parsed.hostname or "").lower()
+        if not host:
+            continue
+
+        # ---- host checks ----
+        if host in _CONTROL_PLANE_HOSTS:
+            return True
+        if _is_loopback_or_link_local(host):
+            return True
+
+        # ---- port check ----
+        port = parsed.port
+        if port is not None and port == control_port:
+            return True
+
+        # ---- path check ----
+        path = (parsed.path or "").lower()
+        if any(path.startswith(prefix) for prefix in _CONTROL_PLANE_PATH_PREFIXES):
+            return True
+
+    return False
 
 
 @router.post(
@@ -413,11 +499,6 @@ def _challenge_to_spec(row: Row) -> ChallengeSpec:
             max_seconds=row["max_seconds"],
         ),
     )
-
-
-def _is_control_plane_target(target: str) -> bool:
-    normalized = target.lower()
-    return any(marker in normalized for marker in CONTROL_PLANE_MARKERS)
 
 
 def _tool_call_to_model(row: Row) -> ToolCall:

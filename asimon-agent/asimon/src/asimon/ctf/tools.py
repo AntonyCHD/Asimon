@@ -63,10 +63,32 @@ class HttpSession:
         request = Request(url, data=body, headers=request_headers, method=method)
         try:
             with self.opener.open(request, timeout=self.timeout) as response:
+                # ---- validate final URL after redirects ----
+                final_url = response.geturl()
+                if not self.spec.is_url_allowed(final_url):
+                    return FetchResult(
+                        target=target,
+                        allowed=False,
+                        status="blocked",
+                        status_code=None,
+                        body="",
+                        summary=f"Blocked redirect to out-of-scope target: {final_url}",
+                    )
                 raw = response.read()
                 response_body = raw.decode("utf-8", errors="replace")
                 status_code = response.status
         except HTTPError as exc:
+            # ---- validate final URL after redirect chain (even for errors) ----
+            final_url = getattr(exc, "url", None) or exc.geturl()
+            if not self.spec.is_url_allowed(final_url):
+                return FetchResult(
+                    target=target,
+                    allowed=False,
+                    status="blocked",
+                    status_code=None,
+                    body="",
+                    summary=f"Blocked redirect to out-of-scope target: {final_url}",
+                )
             response_body = exc.read().decode("utf-8", errors="replace")
             return FetchResult(
                 target=target,

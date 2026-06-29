@@ -6,6 +6,35 @@ from asimon.ctf.models import Evidence, FlagValidationResult
 
 DEFAULT_FLAG_PATTERN = r"FLAG\{[^}\s]{1,256}\}|flag\{[^}\s]{1,256}\}"
 
+# ---- ReDoS guard rails ----
+# Patterns that contain nested quantifiers (e.g. (a+)+, (a*)*) are a
+# well-known source of catastrophic backtracking.  We reject them at
+# compile time so that an attacker (or misconfigured challenge) cannot
+# cause the server to stall on a malicious pattern.
+#
+# The check looks for a quantifier immediately followed by another
+# quantifier or a group that itself contains quantifiers.  It is not
+# exhaustive, but it blocks the most common ReDoS vectors.
+_MAX_PATTERN_LENGTH = 500
+_NESTED_QUANTIFIER_RE = re.compile(
+    r"[\*\+\?]\s*[\*\+\?\{\[]"
+    r"|"
+    r"\}\s*[\*\+\?]"
+)
+
+
+def _validate_pattern_safety(pattern: str) -> None:
+    """Raise ValueError when *pattern* is likely to trigger ReDoS."""
+    if len(pattern) > _MAX_PATTERN_LENGTH:
+        raise ValueError(
+            f"flag pattern too long ({len(pattern)} > {_MAX_PATTERN_LENGTH})"
+        )
+    if _NESTED_QUANTIFIER_RE.search(pattern):
+        raise ValueError(
+            "flag pattern contains nested quantifiers that may cause "
+            "catastrophic backtracking"
+        )
+
 
 def validate_flag(
     content: str,
@@ -18,6 +47,7 @@ def validate_flag(
 
     if evidence_window < 0:
         raise ValueError("evidence_window must be non-negative")
+    _validate_pattern_safety(pattern)
     compiled = re.compile(pattern)
     match = compiled.search(content)
     if match is None:
