@@ -106,3 +106,27 @@ def _normalize_host(host: str) -> str:
     if not normalized:
         raise ValueError("allowed host must not be empty")
     return normalized
+
+
+# Hostnames that refer to loopback / unspecified addresses inside a Docker
+# container.  Workers run in isolated containers where 127.0.0.1 points to
+# the container itself, not the Docker host.  We auto-translate these to
+# host.docker.internal so the agent can reach the actual CTF targets.
+_DOCKER_HOST_TRANSLATION: dict[str, str] = {
+    "127.0.0.1": "host.docker.internal",
+    "localhost": "host.docker.internal",
+    "0.0.0.0": "host.docker.internal",
+}
+
+
+def _translate_loopback_to_docker_host(raw_url: str) -> str:
+    """Replace loopback / unspecified hostnames with host.docker.internal."""
+    parsed = urlparse(raw_url)
+    hostname = (parsed.hostname or "").lower()
+    if hostname not in _DOCKER_HOST_TRANSLATION:
+        return raw_url
+    new_host = _DOCKER_HOST_TRANSLATION[hostname]
+    new_netloc = new_host
+    if parsed.port:
+        new_netloc = f"{new_host}:{parsed.port}"
+    return parsed._replace(netloc=new_netloc).geturl()

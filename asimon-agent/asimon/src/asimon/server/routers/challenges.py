@@ -10,6 +10,7 @@ from fastapi import APIRouter
 from fastapi.responses import PlainTextResponse
 
 from asimon.ctf import DEFAULT_FLAG_PATTERN, ChallengeBudget, ChallengeSpec, validate_flag
+from asimon.ctf.models import _DOCKER_HOST_TRANSLATION, _translate_loopback_to_docker_host
 from asimon.ctf.writeup import generate_challenge_writeup
 from asimon.server.db import get_conn
 from asimon.server.models import (
@@ -150,9 +151,16 @@ def _is_control_plane_target(
 def create_challenge_run(project_id: str, body: CreateChallengeRunRequest):
     with get_conn() as conn:
         check_project_active(conn, project_id)
+        # Auto-translate loopback / localhost to host.docker.internal so the
+        # worker container can reach the Docker host where CTF targets live.
+        target_url = _translate_loopback_to_docker_host(body.target_url)
+        allowed_hosts = tuple(
+            _DOCKER_HOST_TRANSLATION.get(host, host)
+            for host in (body.allowed_hosts or ())
+        )
         spec = ChallengeSpec(
             title=project_id,
-            target_url=body.target_url,
+            target_url=target_url,
             goal=body.goal,
             challenge_type=body.challenge_type,
             flag_pattern=body.flag_pattern,

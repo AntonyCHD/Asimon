@@ -91,7 +91,7 @@ class ChallengeApiTests(unittest.TestCase):
         challenge = response.json()
         self.assertEqual(challenge["id"], "cr001")
         self.assertEqual(challenge["challenge_type"], "Crypto CTF")
-        self.assertEqual(challenge["allowed_hosts"], ["127.0.0.1:8080"])
+        self.assertEqual(challenge["allowed_hosts"], ["host.docker.internal:8080"])
         self.assertEqual(challenge["budget"]["max_rounds"], 3)
 
         list_response = self.client.get(f"/projects/{self.project_id}/challenges")

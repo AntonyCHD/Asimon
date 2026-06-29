@@ -1271,18 +1271,18 @@
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M8 6V4.75A1.75 1.75 0 0 1 9.75 3h4.5A1.75 1.75 0 0 1 16 4.75V6"/><path d="M19 6l-.63 11.338A2 2 0 0 1 16.37 19.5H7.63a2 2 0 0 1-1.997-2.162L5 6"/><path d="M10 10.5v5"/><path d="M14 10.5v5"/></svg>
       </div>
       <div class="min-w-0 flex-1">
-        <h3 class="text-base font-semibold text-slate-700">Delete Project</h3>
+        <h3 class="text-base font-semibold text-slate-700" x-text="t('deleteProjectTitle')"></h3>
         <p class="text-sm text-slate-500 mt-1 leading-relaxed">
-          This will permanently remove
+          <span x-text="t('deleteProjectWarning')"></span>
           <span class="font-medium text-slate-700 break-all" x-text="deleteConfirmLabel()"></span>.
         </p>
-        <p class="text-xs text-slate-400 mt-3">This action cannot be undone.</p>
+        <p class="text-xs text-slate-400 mt-3" x-text="t('deleteProjectUndone')"></p>
       </div>
     </div>
     <div class="flex justify-end gap-2 mt-6">
-      <button @click="closeDeleteModal()" :disabled="isDeletingProject" class="px-4 py-2 text-sm text-slate-500 hover:bg-slate-50 rounded-xl transition disabled:opacity-40 disabled:cursor-not-allowed">Cancel</button>
+      <button @click="closeDeleteModal()" :disabled="isDeletingProject" class="px-4 py-2 text-sm text-slate-500 hover:bg-slate-50 rounded-xl transition disabled:opacity-40 disabled:cursor-not-allowed" x-text="t('cancel')"></button>
       <button @click="confirmDeleteProject()" :disabled="isDeletingProject" class="px-4 py-2 text-sm bg-rose-500 text-white rounded-xl font-medium hover:bg-rose-600 transition shadow-sm shadow-rose-200 disabled:opacity-40 disabled:cursor-not-allowed">
-        <span x-text="isDeletingProject ? 'Deleting...' : 'Delete'"></span>
+        <span x-text="isDeletingProject ? t('deleting') : t('delete')"></span>
       </button>
     </div>
   </div>
@@ -1545,6 +1545,10 @@ function asimonApp() {
         actorPlaceholder: '你的名称',
         controlToken: '控制面 Token',
         controlTokenPlaceholder: 'ASIMON_CONTROL_TOKEN；未启用时留空',
+        deleteProjectTitle: '删除项目',
+        deleteProjectWarning: '这将永久删除',
+        deleteProjectUndone: '此操作无法撤销。',
+        deleting: '删除中...',
       },
       en: {
         all: 'All',
@@ -1693,6 +1697,10 @@ function asimonApp() {
         actorPlaceholder: 'Your name',
         controlToken: 'Control Token',
         controlTokenPlaceholder: 'ASIMON_CONTROL_TOKEN; leave blank when disabled',
+        deleteProjectTitle: 'Delete Project',
+        deleteProjectWarning: 'This will permanently remove',
+        deleteProjectUndone: 'This action cannot be undone.',
+        deleting: 'Deleting...',
       },
     },
 
