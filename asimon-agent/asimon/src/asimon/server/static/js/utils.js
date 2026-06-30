@@ -116,31 +116,4 @@ const AsimonUtils = {
     return this.t(key);
   },
 
-  // --- integration helpers: provide these from the host app ---
-
-  language: 'en',
-
-  localPrefs: { actor_name: 'Human' },
-
-  /** Simple translation lookup; override with full translations when available. */
-  t(key) {
-    // fallback: return key as-is when translations are not loaded
-    return this.translations?.[this.language]?.[key] || key;
-  },
-
-  translations: {
-    en: {
-      humanActor: 'Human',
-      projectStatusActive: 'ACTIVE',
-      projectStatusStopped: 'STOPPED',
-      projectStatusCompleted: 'COMPLETED',
-    },
-    zh: {
-      humanActor: '本地用户',
-      projectStatusActive: '运行中',
-      projectStatusStopped: '已停止',
-      projectStatusCompleted: '已完成',
-    },
-  },
-
 };
