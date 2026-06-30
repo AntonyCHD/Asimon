@@ -250,7 +250,7 @@
 
 <!-- ═══════════ PROJECT LIST VIEW ═══════════ -->
 <div x-show="view === 'list'" x-cloak class="flex-1 flex flex-col overflow-hidden">
-  <header class="bg-white/80 backdrop-blur border-b border-slate-200/60 px-4 py-2.5 flex items-center gap-3 shrink-0">
+  <header class="bg-white/80 backdrop-blur border-b border-slate-200/60 px-4 py-2.5 flex items-center gap-3 flex-wrap shrink-0">
     <div class="flex items-center gap-2.5 min-w-0">
       <div class="h-8 w-8 rounded-lg border border-slate-200 bg-white shadow-sm shadow-slate-200/40 flex items-center justify-center shrink-0 overflow-hidden">
         <img src="/static/asimon-logo.png" alt="" class="w-5 h-5 block">
@@ -290,7 +290,7 @@
       </button>
     </div>
     <div class="flex items-center gap-1.5">
-      <button @click="showNewProject = true" class="h-7 px-2.5 rounded-lg border border-brand-200 text-xs text-brand-600 hover:bg-brand-50 transition inline-flex items-center gap-1.5">
+	      <button @click="showNewProject = true" class="h-7 px-2.5 rounded-lg border border-brand-200 text-xs text-brand-600 hover:bg-brand-50 transition inline-flex items-center gap-1.5 whitespace-nowrap shrink-0">
         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
         <span x-text="t('newProject')"></span>
       </button>
@@ -338,7 +338,7 @@
             <span class="text-[11px] font-mono text-slate-400 tracking-wide" x-text="p.id"></span>
             <span class="px-1.5 py-0.5 rounded-full text-[9px] font-semibold uppercase tracking-[0.12em]"
               :class="projectStatusBadgeClass(p.status)"
-              x-text="p.status"></span>
+              x-text="statusLabel(p.status)"></span>
           </div>
           <div class="mb-3 flex-1">
             <div class="title-action-trigger flex items-start gap-2">
@@ -452,7 +452,7 @@
       </button>
       <span class="px-1.5 py-0.5 rounded-full text-[9px] font-semibold uppercase tracking-[0.12em] shrink-0"
         :class="projectStatusBadgeClass(project.project.status)"
-        x-text="project.project.status"></span>
+        x-text="statusLabel(project.project.status)"></span>
       <div class="relative ml-2 flex h-7 w-[104px] shrink-0 items-center rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-[11px] font-medium" role="group" aria-label="Language switch">
         <span class="absolute left-0.5 top-0.5 h-6 w-[50px] rounded-md bg-white shadow-sm" :class="language === 'en' ? 'translate-x-[50px]' : 'translate-x-0'" style="transition: transform 260ms cubic-bezier(.2,.8,.2,1), box-shadow 260ms cubic-bezier(.2,.8,.2,1);"></span>
         <button type="button" @click="setLanguage('zh')" class="relative z-10 h-6 w-[50px] rounded-md transition-colors duration-200" :class="language === 'zh' ? 'text-slate-800' : 'text-slate-400 hover:text-slate-600'" :aria-pressed="language === 'zh'">中文</button>
@@ -1551,6 +1551,12 @@ function asimonApp() {
         deleteProjectUndone: '此操作无法撤销。',
         deleteActiveHint: '题目仍在运行中，请先暂停后再删除。',
         deleting: '删除中...',
+        projectStatusActive: '运行中',
+        projectStatusStopped: '已停止',
+        projectStatusCompleted: '已完成',
+        challengeStatusActive: '运行中',
+        challengeStatusCompleted: '已完成',
+        challengeStatusFailed: '失败',
       },
       en: {
         all: 'All',
@@ -1704,6 +1710,12 @@ function asimonApp() {
         deleteProjectUndone: 'This action cannot be undone.',
         deleteActiveHint: 'Project is still running. Stop it first before deleting.',
         deleting: 'Deleting...',
+        projectStatusActive: 'ACTIVE',
+        projectStatusStopped: 'STOPPED',
+        projectStatusCompleted: 'COMPLETED',
+        challengeStatusActive: 'ACTIVE',
+        challengeStatusCompleted: 'COMPLETED',
+        challengeStatusFailed: 'FAILED',
       },
     },
 
@@ -1872,6 +1884,11 @@ function asimonApp() {
         completed: 'bg-slate-100 text-slate-500',
       };
       return classes[status] || 'bg-slate-100 text-slate-500';
+    },
+
+    statusLabel(status) {
+      const key = 'projectStatus' + status.charAt(0).toUpperCase() + status.slice(1);
+      return this.t(key);
     },
 
     reasonBadgeText(reason, compact = false) {
