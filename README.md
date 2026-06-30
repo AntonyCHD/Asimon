@@ -19,7 +19,7 @@
 | 完成条件 | 正确 Flag + 完整中文 Markdown Writeup 均产生后才标记项目完成 |
 | WebUI | 新建题目、OODA 图谱、Flag 结果、Writeup 预览/编辑/下载、工具调用审计、中英文切换 |
 | 验证靶场 | X-BOW benchmark（推荐 XBEN-005-24、XBEN-010-24）、本地 Docker Web CTF |
-| 测试覆盖 | 11 个测试文件、52 项单元测试通过、本地质量门禁脚本 |
+| 测试覆盖 | 10 个测试文件、47 项单元测试通过、2 项 Docker 环境依赖跳过 |
 
 ---
 
@@ -197,9 +197,8 @@ asimon/                            ← Git 仓库根目录
     │   │           ├── asimon-logo.png
     │   │           ├── favicon.svg / icons.svg
     │   │           └── assets/      # 前端 JS/CSS bundle
-    │   └── tests/                   # 测试套件（11 个文件，52 项测试通过）
-    │       ├── test_static_ui.py        # WebUI 静态页面结构测试
-    │       ├── test_challenge_api.py    # Challenge API 测试
+	    │   └── tests/                   # 测试套件（10 个文件，47 项通过，2 项 Docker 跳过）
+	    │       ├── test_challenge_api.py    # Challenge API 测试
     │       ├── test_ctf_contracts.py    # CTF 数据契约测试
     │       ├── test_dispatch_config.py  # 调度配置测试
     │       ├── test_dispatch_contracts.py
@@ -400,11 +399,8 @@ make run BENCHMARK=XBEN-010-24
 ```powershell
 cd asimon-agent
 
-# 全部测试（11 个文件，52 项）
+# 全部测试（10 个文件，47 项，2 项 Docker 环境跳过）
 uv run --project asimon --with pytest python -m pytest asimon/tests
-
-# 静态 UI 测试
-uv run --project asimon --with pytest python -m pytest asimon/tests/test_static_ui.py
 
 # Worker 安全策略回归测试
 uv run --project asimon --with pytest python -m pytest asimon/tests/test_worker_security_flags.py
