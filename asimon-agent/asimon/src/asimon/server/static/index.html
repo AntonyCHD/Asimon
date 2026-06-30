@@ -3337,8 +3337,6 @@ function asimonApp() {
       });
     },
 
-    fitGraph() { if (this.cy) this.cy.fit(undefined, 50); },
-
     centerGraphOnElements(eles) {
       if (!this.cy || !eles || eles.length === 0) return;
       if (this._centerAnimation) this._centerAnimation.stop();
@@ -3490,6 +3488,10 @@ function asimonApp() {
         this._resizeObserver = null;
       }
     },
+    fitGraph() {
+      if (this.cy) this.cy.fit(undefined, 20);
+    },
+
     applySelectedLayout() {
       this.layoutMode = this.isValidLayoutMode(this.layoutMode) ? this.layoutMode : 'dagre_tb';
       this.localPrefs.layout_mode = this.layoutMode;
