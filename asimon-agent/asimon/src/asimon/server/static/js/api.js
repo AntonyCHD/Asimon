@@ -78,7 +78,7 @@ const AsimonApi = {
   async createProject() {
     let projectId = null;
     try {
-      const actor = AsimonUtils.actorName();
+      const actor = this.actorName();
       const hintContents = this.newProject.hints.filter(h => h.content?.trim());
       const profile = this.buildCtfProjectProfile();
       const body = {
@@ -94,7 +94,7 @@ const AsimonApi = {
         target_url: this.newProject.target_url,
         challenge_type: (this.newProject.challenge_type || 'Web CTF').trim(),
         goal: profile.challengeGoal,
-        allowed_hosts: AsimonUtils.parseAllowedHosts(this.newProject.allowed_hosts),
+        allowed_hosts: this.parseAllowedHosts(this.newProject.allowed_hosts),
         budget: {
           max_rounds: Number(this.newProject.budget.max_rounds) || 8,
           max_tool_calls: Number(this.newProject.budget.max_tool_calls) || 40,
@@ -119,8 +119,8 @@ const AsimonApi = {
   buildCtfProjectProfile() {
     const target = this.newProject.target_url.trim();
     const challengeType = this.newProject.challenge_type.trim() || 'Web CTF';
-    const allowed = AsimonUtils.parseAllowedHosts(this.newProject.allowed_hosts);
-    const allowedText = allowed.length ? allowed.join(', ') : AsimonUtils.hostFromUrl(target);
+    const allowed = this.parseAllowedHosts(this.newProject.allowed_hosts);
+    const allowedText = allowed.length ? allowed.join(', ') : this.hostFromUrl(target);
     const origin = [
       `Authorized CTF target is ${target}.`,
       `Target profile: ${challengeType}.`,
@@ -247,7 +247,7 @@ const AsimonApi = {
     const projectId = this.reopenForm.projectId || this.selectedProjectId;
     if (!projectId) return;
     try {
-      const actor = AsimonUtils.actorName();
+      const actor = this.actorName();
       await this.api('POST', `/projects/${projectId}/reopen`, {
         description: this.reopenForm.description,
         creator: actor,
@@ -396,7 +396,7 @@ const AsimonApi = {
       const body = {
         target_url: this.ctfForm.target_url,
         goal: this.ctfForm.goal,
-        allowed_hosts: AsimonUtils.parseAllowedHosts(this.ctfForm.allowed_hosts),
+        allowed_hosts: this.parseAllowedHosts(this.ctfForm.allowed_hosts),
         budget: {
           max_rounds: Number(this.ctfForm.max_rounds) || 8,
           max_tool_calls: Number(this.ctfForm.max_tool_calls) || 40,
