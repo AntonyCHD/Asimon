@@ -89,9 +89,9 @@
 
 | 编号 | 问题描述 | 来源报告 | 来源评分 | 建议措施 | 优先级 | 状态 |
 |------|---------|---------|:---:|---------|:---:|:--:|
-| S-01 | 未见正式 STRIDE 威胁建模文档，安全分析以目标白名单+预算+审计三维呈现，深度可再提升 | 06-22 Full, 06-23 #11 | 8/10 | 编写 STRIDE 威胁建模文档 (docs/08_威胁建模.md)，覆盖 WebUI/Server/Dispatcher/Worker/靶场 五个边界 | P1 | [ ] |
-| S-02 | 未见漏洞扫描/渗透测试报告 | 06-23 #11 安全分析 | — | 运行 pip-audit 或 safety 扫描 Python 依赖；对自身 API 做基本安全自查 (OWASP Top 10 对照) | P2 | [ ] |
-| S-03 | 默认 HTTP 明文部署，docs 未强制 TLS/反向代理配置 | 06-23 #11 安全分析 | — | 补充 nginx/Caddy 反向代理 + TLS 部署示例文档 | P2 | [ ] |
+| S-01 | 未见正式 STRIDE 威胁建模文档，安全分析以目标白名单+预算+审计三维呈现，深度可再提升 | 06-22 Full, 06-23 #11 | 8/10 | ✅ 已完成：编写 STRIDE 威胁建模文档 (`docs/05_威胁建模与安全分析.md`)，覆盖 WebUI/Server/Dispatcher/Worker/靶场 五个边界 | P1 | [x] |
+| S-02 | 未见漏洞扫描/渗透测试报告 | 06-23 #11 安全分析 | — | ✅ 已完成：pip-audit 扫描 + OWASP Top 10 自查 (`docs/07_安全扫描报告.md`) | P2 | [x] |
+| S-03 | 默认 HTTP 明文部署，docs 未强制 TLS/反向代理配置 | 06-23 #11 安全分析 | — | ✅ 已完成：Caddy/nginx 反向代理 + TLS 部署指南 (`docs/06_TLS部署指南.md`) | P2 | [x] |
 
 ### 4.2 安全实现缺陷
 
@@ -100,7 +100,7 @@
 | S-04 | 控制面地址黑名单为字符串子串匹配 (challenges.py:420 _is_control_plane_target)，仅 6 条硬编码，易被变体绕过 (0.0.0.0:8000 / IPv6 回环 / 非 8000 端口 / URL 编码) | 06-23 #11 Multi-Agent 安全分析专家 | — | 将控制面隔离从黑名单改为正向校验：tool_call 目标 host 必须属于 challenge.allowed_hosts；或覆盖 RFC1918/回环/链路本地地址段 | P1 | [ ] |
 | S-05 | flag.py:21 re.compile 接受用户可控 pattern 无超时保护，存在 ReDoS 风险 (受 Bearer 认证保护，低危) | 06-23 #11 Multi-Agent 安全分析专家 | — | 对 flag.py re.compile 增加 pattern 复杂度限制 (长度上限、禁止嵌套量词)，或用 signal-based 超时 / google-re2 线性时间正则库 | P2 | [ ] |
 | S-06 | tools.py:65 opener.open 跟随重定向但未对最终 URL 二次校验 allowed_hosts，存在开放重定向-SSRF 理论路径 | 06-23 #11 Multi-Agent 安全分析专家 | — | 跟随重定向后对 final URL 复查 is_url_allowed()，或禁用自动重定向 (自定义 redirect handler) | P1 | [ ] |
-| S-07 | OPEN_SOURCE_BASELINE.md 已在终版提交 c3db2a0 中移除，评审报告曾认为其"合规透明" | 交付物审查 | — | 若答辩需要说明开源基座边界，建议恢复该文件或将其核心内容合并到 docs/00_二次创新方向设计.md | P2 | [ ] |
+| S-07 | OPEN_SOURCE_BASELINE.md 已在终版提交 c3db2a0 中移除，评审报告曾认为其"合规透明" | 交付物审查 | — | ✅ 已处理：开源基座说明已整合至 README.md §2「项目定位」和 §13「License 与来源说明」 | P2 | [x] |
 
 ---
 
