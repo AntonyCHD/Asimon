@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import socket
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from threading import Thread
 import unittest
@@ -9,7 +10,20 @@ from asimon.ctf.models import ChallengeSpec
 from asimon.ctf.tools import HttpSession, fetch_page
 
 
+def _host_docker_internal_resolves() -> bool:
+    """Return True when host.docker.internal is resolvable (Docker Desktop)."""
+    try:
+        socket.getaddrinfo("host.docker.internal", 80)
+        return True
+    except socket.gaierror:
+        return False
+
+
+_DOCKER_HOST_AVAILABLE = _host_docker_internal_resolves()
+
+
 class ToolAdapterTests(unittest.TestCase):
+    @unittest.skipUnless(_DOCKER_HOST_AVAILABLE, "host.docker.internal not resolvable (Docker Desktop required)")
     def test_fetch_page_reads_authorized_target(self) -> None:
         with _HttpTarget(flag="flag{tool_ok}") as target:
             spec = ChallengeSpec(
@@ -43,6 +57,7 @@ class ToolAdapterTests(unittest.TestCase):
         self.assertIsNone(result.status_code)
         self.assertEqual(result.body, "")
 
+    @unittest.skipUnless(_DOCKER_HOST_AVAILABLE, "host.docker.internal not resolvable (Docker Desktop required)")
     def test_http_session_posts_form_and_keeps_cookie(self) -> None:
         with _HttpTarget(flag="flag{tool_ok}") as target:
             spec = ChallengeSpec(title="demo", target_url=target.base_url, goal="find flag")

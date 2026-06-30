@@ -12,66 +12,49 @@ def read_static_ui() -> str:
 
 
 class StaticUiTests(unittest.TestCase):
-    def test_exposes_rebranded_asimon_ctf_workspace(self) -> None:
+    def test_react_spa_shell_is_present(self) -> None:
+        """React SPA 壳存在且正确引用 Asimon 品牌资源。"""
         html = read_static_ui()
 
         self.assertIn('<title>Asimon</title>', html)
         self.assertIn('/static/asimon-logo.png', html)
         self.assertIn('Asimon', html)
-        self.assertIn("newProject: '新建题目'", html)
-        self.assertIn("newProject: 'New Challenge'", html)
-        self.assertIn("writeupPanel: 'Writeup 与证据'", html)
-        self.assertIn("writeupPanel: 'Writeup & Evidence'", html)
-        self.assertIn('writeup-prose', html)
-        self.assertIn('showNewProjectAdvanced', html)
-        self.assertIn('allowed_hosts: [{ value:', html)
-        self.assertIn('addAllowedHost()', html)
-        self.assertIn('control_token', html)
-        self.assertIn('ASIMON_CONTROL_TOKEN', html)
-        self.assertIn('opts.headers.Authorization', html)
-        self.assertIn('fetchModelList()', html)
-        self.assertIn('selectedIntentToolCalls()', html)
-        self.assertIn('selectedToolCall', html)
-        self.assertIn('completedCycleClass', html)
-        self.assertIn("challengeRun: '题目'", html)
-        self.assertIn("challengeRun: 'Challenge'", html)
+        self.assertIn('<div id="root"></div>', html)
+        self.assertIn('/static/assets/index-', html)
+
+    def test_react_spa_excludes_legacy_inline_templates(self) -> None:
+        """确认旧 Alpine.js 内联模板已完全移除。"""
+        html = read_static_ui()
+
+        # 旧 demo seed 相关
         self.assertNotIn('Demo Seed', html)
         self.assertNotIn('Create Demo Workspace', html)
         self.assertNotIn('seedDemoWorkspace', html)
+        # 旧硬编码靶场
         self.assertNotIn('XBEN-005-24 Simple IDOR POST', html)
         self.assertNotIn("target_url: 'http://host.docker.internal:32494/'", html)
+        # 旧 flag pattern 占位符
         self.assertNotIn('flagPatternPlaceholder', html)
         self.assertNotIn('flag_pattern: this.ctfForm.flag_pattern', html)
 
-    def test_supports_bilingual_static_ui(self) -> None:
+    def test_react_spa_loads_js_bundle(self) -> None:
+        """React SPA 正确加载 JS bundle。"""
         html = read_static_ui()
 
-        self.assertIn("language: localStorage.getItem('asimon-language') || 'zh'", html)
-        self.assertIn('translations', html)
-        self.assertIn("setLanguage(language)", html)
-        self.assertIn('中文', html)
-        self.assertIn('English', html)
-        self.assertIn("observe: '观察'", html)
-        self.assertIn("decide: '决策'", html)
-        self.assertIn("reflect: '反思'", html)
-        self.assertIn('oodaLabel(item)', html)
-        self.assertIn('entry.oodaPhase', html)
-        self.assertIn('actorDisplayName()', html)
-        self.assertIn('本地用户', html)
-        self.assertIn('服务端租约设置', html)
-        self.assertIn('Intent 租约超时（秒）', html)
-        self.assertIn('Reason 租约超时（秒）', html)
-        self.assertIn('点击节点或边', html)
-        self.assertIn('Shift+点击可多选', html)
-        self.assertIn("t('intent')", html)
-        self.assertIn("t('release')", html)
-        self.assertIn("t('claim')", html)
+        self.assertIn('<script type="module" crossorigin src="/static/assets/index-', html)
+        self.assertIn('<link rel="stylesheet" crossorigin href="/static/assets/index-', html)
 
-    def test_supports_ctf_deep_link_for_screenshots(self) -> None:
-        html = read_static_ui()
+    def test_static_assets_exist(self) -> None:
+        """关键静态资源文件存在。"""
+        static_dir = STATIC_UI_PATH.parent
+        assets_dir = static_dir / "assets"
 
-        self.assertIn('detail|timeline|hints|ctf|tools', html)
-        self.assertIn("#/projects/${id}/${options.tab}", html)
+        self.assertTrue((static_dir / "favicon.svg").exists(), "favicon.svg missing")
+        self.assertTrue(assets_dir.is_dir(), "assets/ directory missing")
+        js_files = list(assets_dir.glob("index-*.js"))
+        css_files = list(assets_dir.glob("index-*.css"))
+        self.assertTrue(len(js_files) >= 1, "JS bundle missing")
+        self.assertTrue(len(css_files) >= 1, "CSS bundle missing")
 
 
 if __name__ == '__main__':
